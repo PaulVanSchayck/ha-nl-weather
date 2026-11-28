@@ -11,6 +11,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import utcnow
 
@@ -193,6 +194,10 @@ class NLWeatherAlertsCoordinator(DataUpdateCoordinator[list[Alert]]):
 class NLWeatherEDRCoordinator(DataUpdateCoordinator):
     """Base EDR Coordinator"""
 
+    _DEBOUNCE_SECONDS = 60
+    _JITTER_SECONDS = 60
+    _FILENAME_FORMAT = "KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc"
+
     _latest_filename_datetime = datetime(
         year=1970, month=1, day=1, hour=0, minute=0, second=0, tzinfo=UTC
     )
@@ -218,9 +223,107 @@ class NLWeatherEDRCoordinator(DataUpdateCoordinator):
             self._config[CONF_LATITUDE],
             self._config[CONF_LONGITUDE],
         )
+        self._hass = hass
+        self._entry = entry
+        self._pending_filename_datetime: datetime | None = None
+        self._debounce_cancel = None
+        self._fetch_task: asyncio.Task | None = None
+
+    def _async_shutdown(self) -> None:
+        self._ns.remove_callback(
+            "10-minute-in-situ-meteorological-observations",
+            self._subentry.subentry_id,
+        )
+        if self._debounce_cancel is not None:
+            self._debounce_cancel()
+            self._debounce_cancel = None
+        if self._fetch_task is not None:
+            self._fetch_task.cancel()
+            self._fetch_task = None
+        self._pending_filename_datetime = None
 
     async def get_coverage_datetime(self, event) -> None:
-        pass
+        filename_datetime = datetime.strptime(
+            event["data"]["filename"], self._FILENAME_FORMAT
+        ).replace(tzinfo=UTC)
+
+        if filename_datetime < self._latest_filename_datetime:
+            _LOGGER.debug(
+                "Already got coverage later than datetime: %s",
+                filename_datetime,
+            )
+            return
+
+        if (
+            self._pending_filename_datetime is not None
+            and filename_datetime < self._pending_filename_datetime
+        ):
+            _LOGGER.debug(
+                "Ignoring older pending EDR datetime: %s; latest pending datetime is %s",
+                filename_datetime,
+                self._pending_filename_datetime,
+            )
+            return
+
+        self._pending_filename_datetime = filename_datetime
+
+        if self._debounce_cancel is not None:
+            self._debounce_cancel()
+        if self._fetch_task is not None:
+            self._fetch_task.cancel()
+            self._fetch_task = None
+
+        self._debounce_cancel = async_call_later(
+            self._hass,
+            self._DEBOUNCE_SECONDS,
+            self._async_debounce_finished,
+        )
+        _LOGGER.debug(
+            "EDR notification received for %s; waiting %s seconds of quiet time",
+            filename_datetime,
+            self._DEBOUNCE_SECONDS,
+        )
+
+    async def _async_debounce_finished(self, _now) -> None:
+        self._debounce_cancel = None
+        if self._pending_filename_datetime is None:
+            return
+
+        self._fetch_task = self._hass.async_create_task(
+            self._async_fetch_pending_coverage(),
+            f"NL Weather EDR fetch for {self._subentry.data[CONF_NAME]}",
+        )
+
+    async def _async_fetch_pending_coverage(self) -> None:
+        filename_datetime = self._pending_filename_datetime
+        if filename_datetime is None:
+            return
+
+        _LOGGER.debug("Fetch EDR coverage for datetime: %s", filename_datetime)
+        for _ in range(3):
+            await asyncio.sleep(randint(0, self._JITTER_SECONDS))
+
+            try:
+                await self._fetch_coverage_datetime(filename_datetime)
+                self._latest_filename_datetime = filename_datetime
+                self._pending_filename_datetime = None
+                self._fetch_task = None
+                return
+            except (NotFoundError, ServerError) as err:
+                _LOGGER.debug(
+                    "Retrying fetching EDR coverage due to error: %s",
+                    err,
+                )
+                continue
+
+        _LOGGER.warning(
+            "Could not retrieve latest EDR coverage at %s after 3 attempts",
+            filename_datetime,
+        )
+        self._fetch_task = None
+
+    async def _fetch_coverage_datetime(self, filename_datetime: datetime) -> None:
+        raise NotImplementedError
 
     async def _async_update_data(self):
         """No polling. Just return the already available data."""
@@ -229,12 +332,12 @@ class NLWeatherEDRCoordinator(DataUpdateCoordinator):
     async def _async_setup(self):
         self._latest_filename_datetime = await self._edr.get_latest_datetime()
 
-        # TODO: Handle removal of this callback
         self._ns.set_callback(
             "10-minute-in-situ-meteorological-observations",
             self._subentry.subentry_id,
             self.get_coverage_datetime,
         )
+        self._entry.async_on_unload(self._async_shutdown)
 
         # Cache all station names
         stations = await self._edr.locations()
@@ -268,7 +371,7 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                 _LOGGER.warning(f"Did not find {param} in any coverage")
 
         if len(data["params"]) == 0:
-            _LOGGER.warning("Found not a single parameter in the coverages")
+            _LOGGER.warning("Did not find a single parameter in the coverages")
             return data
 
         # Prepare for display
@@ -282,34 +385,11 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
 
         return data
 
-    async def get_coverage_datetime(self, event) -> None:
-        filename_datetime = datetime.strptime(
-            event["data"]["filename"], "KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc"
-        ).replace(tzinfo=UTC)
-
-        if filename_datetime < self._latest_filename_datetime:
-            _LOGGER.debug(
-                f"Already got coverage later than datetime: {filename_datetime}"
-            )
-            return
-
-        _LOGGER.debug(f"Fetch EDR coverage for datetime: {filename_datetime}")
-        for _ in range(3):
-            # Allowing for some time for the data to be available in EDR, plus some jitter time
-            await asyncio.sleep(15 + randint(0, 10))
-            try:
-                coverages = await self._edr.get_cube_coverages(
-                    filename_datetime, PARAMETER_ATTRIBUTE_MAP.values()
-                )
-                self._latest_filename_datetime = filename_datetime
-                self.async_set_updated_data(self._prepare_data(coverages))
-                return
-            except (NotFoundError, ServerError) as e:
-                _LOGGER.debug(f"Retrying fetching EDR coverage due to error: {e}")
-                continue
-        _LOGGER.warning(
-            f"Could not retrieve latest cube coverage at {filename_datetime} after 3 attempts"
+    async def _fetch_coverage_datetime(self, filename_datetime: datetime) -> None:
+        coverages = await self._edr.get_cube_coverages(
+            filename_datetime, PARAMETER_ATTRIBUTE_MAP.values()
         )
+        self.async_set_updated_data(self._prepare_data(coverages))
 
     async def _async_setup(self):
         await super()._async_setup()
@@ -324,10 +404,6 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
 
 class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
     """Coordinator that gets data for specific weather station"""
-
-    _latest_filename_datetime = datetime(
-        year=1970, month=1, day=1, hour=0, minute=0, second=0, tzinfo=UTC
-    )
 
     def __init__(
         self, hass, entry: NLWeatherConfigEntry, subentry: ConfigSubentry, ns, edr
@@ -345,34 +421,11 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
             "params": {p: i["values"][-1] for p, i in coverage["ranges"].items()},
         }
 
-    async def get_coverage_datetime(self, event) -> None:
-        filename_datetime = datetime.strptime(
-            event["data"]["filename"], "KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc"
-        ).replace(tzinfo=UTC)
-
-        if filename_datetime <= self._latest_filename_datetime:
-            _LOGGER.debug(
-                f"Already got coverage later than or at datetime: {filename_datetime}"
-            )
-            return
-
-        _LOGGER.debug(f"Fetch EDR coverage for datetime: {filename_datetime}")
-        for _ in range(3):
-            # Allowing for some time for the data to be available in EDR, plus some jitter time
-            await asyncio.sleep(15 + randint(0, 10))
-            try:
-                coverage = await self._edr.get_location_coverage(
-                    self._station, filename_datetime, PARAMETER_ATTRIBUTE_MAP.values()
-                )
-                self._latest_filename_datetime = filename_datetime
-                self.async_set_updated_data(self._prepare_data(coverage))
-                return
-            except (NotFoundError, ServerError) as e:
-                _LOGGER.debug(f"Retrying fetching EDR coverage due to error: {e}")
-                continue
-        _LOGGER.warning(
-            f"Could not retrieve coverage for {self._station} at {filename_datetime} after 3 attempts"
+    async def _fetch_coverage_datetime(self, filename_datetime: datetime) -> None:
+        coverage = await self._edr.get_location_coverage(
+            self._station, filename_datetime, PARAMETER_ATTRIBUTE_MAP.values()
         )
+        self.async_set_updated_data(self._prepare_data(coverage))
 
     async def _async_setup(self):
         await super()._async_setup()

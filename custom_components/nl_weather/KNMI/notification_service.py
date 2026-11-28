@@ -49,6 +49,9 @@ class NotificationService:
     def set_callback(self, dataset, identifier, callback):
         self._callbacks[dataset][identifier] = callback
 
+    def remove_callback(self, dataset, identifier):
+        self._callbacks[dataset].pop(identifier, None)
+
     async def run(self):
         while True:
             try:
