@@ -19,7 +19,9 @@ class FrozenDateTime(datetime):
         return datetime(2026, 11, 29, tzinfo=UTC)
 
 
-def test_filter_daily_forecast_prunes_previous_day(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_filter_daily_forecast_prunes_previous_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Keep today's and future forecast entries, removing older entries."""
     monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
     forecasts = [
@@ -31,7 +33,9 @@ def test_filter_daily_forecast_prunes_previous_day(monkeypatch: pytest.MonkeyPat
     assert _filter_daily_forecast(forecasts) == forecasts[1:]
 
 
-def test_filter_daily_forecast_empty_and_invalid_date(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_filter_daily_forecast_empty_and_invalid_date(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Discard entries without valid date strings and support empty forecasts."""
     monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
     assert _filter_daily_forecast([]) == []
