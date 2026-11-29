@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from custom_components.nl_weather import coordinator as coordinator_module
-from custom_components.nl_weather.KNMI.edr import NotFoundError
 from custom_components.nl_weather.coordinator import (
     NLWeatherAutoEDRCoordinator,
     NLWeatherManualEDRCoordinator,
 )
+from custom_components.nl_weather.KNMI.edr import NotFoundError
 
 
 @pytest.fixture
