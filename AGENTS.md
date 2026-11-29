@@ -14,7 +14,7 @@ NL Weather is a Home Assistant custom integration for KNMI weather observations 
 2. Verify each review finding against the current implementation and its callers. Classify it as valid, already fixed, invalid, or requiring more evidence; do not apply reviewer-supplied code without independent verification.
 3. For each valid unresolved finding, make the smallest complete fix and add a focused regression test. Tests must exercise the reported execution order or failure mode, not only assert the helper implementation.
 4. Push the change, inspect the resulting commit and diff, and verify the checks for that exact head commit. Distinguish pending, failed, and successful checks; an earlier green run does not validate a later commit.
-5. Reply to each review thread with the code/test evidence. Resolve a thread only after the fix is present on the current PR head and relevant validation has passed. Refresh the thread list afterward and report any remaining unresolved threads.
+5. Reply to every review thread with a concise, evidence-based disposition. For a valid finding, resolve only after the fix is present on the current PR head and relevant validation has passed. For a finding classified as invalid, obsolete, or already fixed, a code change is not required: document the specific source or test evidence in the reply, then resolve the thread. Keep findings that still need evidence open; never resolve a thread merely because a reply was posted. Refresh the thread list afterward and report any remaining unresolved threads.
 
 ## Validation and reporting
 
