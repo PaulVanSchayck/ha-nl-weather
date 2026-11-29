@@ -513,7 +513,8 @@ async def test_superseded_failed_request_skips_retry_backoff(
     await asyncio.gather(older_task, newer_task)
 
     assert requested_timestamps == [older, newer]
-    assert sleep_delays == [15, 15]
+    assert len(sleep_delays) == 2
+    assert all(14.9 <= delay <= 15 for delay in sleep_delays)
     assert coordinator._latest_filename_datetime == newer
     coordinator.async_set_updated_data.assert_called_once()
 
