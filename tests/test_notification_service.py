@@ -35,6 +35,7 @@ async def test_handle_message_dispatches_registered_dataset_callback() -> None:
     "payload",
     [
         b"not-json",
+        b"\xff",
         b"null",
         json.dumps({"data": None}).encode(),
         json.dumps({"data": {"datasetName": None}}).encode(),
@@ -389,3 +390,20 @@ async def test_paho_disconnect_cancels_pending_message_callbacks() -> None:
     assert not service._message_tasks
     assert service._paho_client is None
     client.disconnect.assert_called_once_with()
+
+@pytest.mark.asyncio
+async def test_paho_subscribe_exception_is_reported() -> None:
+    """Surface synchronous Paho subscribe errors instead of waiting for timeout."""
+    service = NotificationService("test-token")
+    client = MagicMock()
+    client.subscribe.side_effect = OSError("connection reset")
+    reason_code = ReasonCode(PacketTypes.CONNACK, identifier=0)
+
+    service._on_paho_connect(client, None, MagicMock(), reason_code, None)
+    await asyncio.sleep(0)
+
+    assert service._connection_ready.is_set()
+    assert isinstance(service._connection_error, MqttError)
+    assert "subscribe failed" in str(service._connection_error)
+
+
