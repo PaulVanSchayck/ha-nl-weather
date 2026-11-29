@@ -170,7 +170,9 @@ async def test_newer_notification_during_edr_fetch_discards_stale_result(
     async def delayed_fetch(
         *args: object,
     ) -> list[dict[str, object]] | dict[str, object]:
-        timestamp = args[0] if coordinator_type is NLWeatherAutoEDRCoordinator else args[1]
+        timestamp = (
+            args[0] if coordinator_type is NLWeatherAutoEDRCoordinator else args[1]
+        )
         assert isinstance(timestamp, datetime)
         requested_timestamps.append(timestamp)
         if timestamp == older:
