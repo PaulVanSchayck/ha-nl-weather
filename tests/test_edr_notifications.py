@@ -53,7 +53,10 @@ async def test_event_driven_coordinator_update_returns_setup_data(
         "station_name": "Test station",
     }
 
-    assert await NLWeatherEDRCoordinator._async_update_data(coordinator) is coordinator.data
+    assert (
+        await NLWeatherEDRCoordinator._async_update_data(coordinator)
+        is coordinator.data
+    )
 
 
 def _event(timestamp: datetime) -> dict[str, object]:
@@ -164,8 +167,14 @@ async def test_newer_notification_during_edr_fetch_discards_stale_result(
     older = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
     newer = datetime(2026, 1, 1, 0, 20, tzinfo=UTC)
 
-    async def delayed_fetch(*args: object) -> list[dict[str, object]] | dict[str, object]:
-        timestamp = args[0] if coordinator_type is NLWeatherAutoEDRCoordinator else args[1]
+    async def delayed_fetch(
+        *args: object,
+    ) -> list[dict[str, object]] | dict[str, object]:
+        timestamp = (
+            args[0]
+            if coordinator_type is NLWeatherAutoEDRCoordinator
+            else args[1]
+        )
         assert isinstance(timestamp, datetime)
         requested_timestamps.append(timestamp)
         if timestamp == older:
