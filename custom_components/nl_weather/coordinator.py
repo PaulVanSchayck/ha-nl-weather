@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from random import randint
 from typing import NotRequired, TypedDict
 
-from aiohttp import ClientError
+from aiohttp import ClientError, ClientResponseError
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME, CONF_REGION
 from homeassistant.core import HomeAssistant
@@ -47,6 +47,16 @@ from .KNMI.notification_service import NotificationService
 from .KNMI.wms import WMS
 
 _LOGGER = logging.getLogger(__name__)
+
+_RETRYABLE_EDR_HTTP_STATUSES = frozenset({408, 425, 429})
+
+
+def _is_retryable_edr_error(error: Exception) -> bool:
+    """Return whether an EDR request failure can succeed on retry."""
+    if isinstance(error, ClientResponseError):
+        return error.status in _RETRYABLE_EDR_HTTP_STATUSES
+
+    return isinstance(error, (NotFoundError, ServerError, ClientError, TimeoutError))
 
 
 def _filter_daily_forecast(
@@ -538,7 +548,14 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
         event: NotificationEvent,
     ) -> None:
         """Fetch and publish the newest available EDR observation data."""
-        filename_datetime = self._get_filename_datetime(event)
+        try:
+            filename_datetime = self._get_filename_datetime(event)
+        except (TypeError, ValueError) as err:
+            _LOGGER.warning(
+                "Ignoring malformed KNMI observation notification: %s",
+                err,
+            )
+            return
 
         if filename_datetime <= self._latest_filename_datetime:
             _LOGGER.debug(
@@ -568,6 +585,7 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                 filename_datetime,
             )
 
+            last_error: Exception | None = None
             for attempt in range(3):
                 await asyncio.sleep(15 + randint(0, 10))
 
@@ -583,7 +601,10 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                         filename_datetime,
                         PARAMETER_ATTRIBUTE_MAP.values(),
                     )
-                except (NotFoundError, ServerError) as err:
+                except (NotFoundError, ServerError, ClientError, TimeoutError) as err:
+                    if not _is_retryable_edr_error(err):
+                        raise
+                    last_error = err
                     _LOGGER.debug(
                         "Retry %d/3 fetching EDR coverage for %s: %s",
                         attempt + 1,
@@ -604,8 +625,10 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                 return
 
             _LOGGER.warning(
-                "Could not retrieve latest cube coverage at %s after 3 attempts",
+                "Could not retrieve latest cube coverage at %s after 3 attempts: %s",
                 filename_datetime,
+                last_error,
+                exc_info=last_error,
             )
 
     async def _async_setup(self) -> None:
@@ -640,7 +663,7 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                 "KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc",
             ).replace(tzinfo=UTC)
         except ValueError as err:
-            raise ValueError(f"Invalid KNMI observation filename: {filename}") from err
+            raise ValueError("Invalid KNMI observation filename format.") from err
 
 
 class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
@@ -832,7 +855,14 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
         event: NotificationEvent,
     ) -> None:
         """Fetch and publish the newest available EDR observation data."""
-        filename_datetime = self._get_filename_datetime(event)
+        try:
+            filename_datetime = self._get_filename_datetime(event)
+        except (TypeError, ValueError) as err:
+            _LOGGER.warning(
+                "Ignoring malformed KNMI observation notification: %s",
+                err,
+            )
+            return
 
         if filename_datetime <= self._latest_filename_datetime:
             _LOGGER.debug(
@@ -863,6 +893,7 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
                 filename_datetime,
             )
 
+            last_error: Exception | None = None
             for attempt in range(3):
                 await asyncio.sleep(15 + randint(0, 10))
 
@@ -880,7 +911,10 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
                         filename_datetime,
                         PARAMETER_ATTRIBUTE_MAP.values(),
                     )
-                except (NotFoundError, ServerError) as err:
+                except (NotFoundError, ServerError, ClientError, TimeoutError) as err:
+                    if not _is_retryable_edr_error(err):
+                        raise
+                    last_error = err
                     _LOGGER.debug(
                         "Retry %d/3 fetching EDR coverage for station %s at %s: %s",
                         attempt + 1,
@@ -903,9 +937,11 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
                 return
 
             _LOGGER.warning(
-                "Could not retrieve coverage for %s at %s after 3 attempts",
+                "Could not retrieve coverage for %s at %s after 3 attempts: %s",
                 self._station,
                 filename_datetime,
+                last_error,
+                exc_info=last_error,
             )
 
     async def _async_setup(self) -> None:
@@ -950,4 +986,4 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
                 "KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc",
             ).replace(tzinfo=UTC)
         except ValueError as err:
-            raise ValueError(f"Invalid KNMI observation filename: {filename}") from err
+            raise ValueError("Invalid KNMI observation filename format.") from err
