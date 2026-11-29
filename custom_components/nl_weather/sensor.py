@@ -38,6 +38,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ALERT_REGIONS,
@@ -57,7 +58,7 @@ from .coordinator import (
     NLWeatherEDRCoordinator,
     NLWeatherUpdateCoordinator,
 )
-from .KNMI.app import Weather
+from .KNMI.app import Weather, WeatherDailyForecast
 from .local_alerts import LOCAL_ALERT_DESCRIPTIONS, NLWeatherLocalAlertSensor
 
 
@@ -210,27 +211,47 @@ def _get_heat_force_index(data: Weather) -> float | None:
     return None
 
 
-def _get_uv_index_today(data: Weather) -> float | None:
-    """Read today's UV index from the first daily forecast entry."""
+def _get_today_forecast(data: Weather) -> WeatherDailyForecast | None:
+    """Return the first daily forecast only when it is for the local current date."""
     try:
         forecast = data["daily"]["forecast"]
-        if isinstance(forecast, list) and forecast and isinstance(forecast[0], dict):
-            value = forecast[0].get("uv_index")
-            if isinstance(value, (int, float)) and not isinstance(value, bool):
-                return float(value)
+        if not isinstance(forecast, list) or not forecast:
+            return None
+
+        today_forecast = forecast[0]
+        if (
+            not isinstance(today_forecast, dict)
+            or not isinstance(today_forecast.get("date"), str)
+            or today_forecast["date"][:10] != dt_util.now().date().isoformat()
+        ):
+            return None
+
+        return today_forecast
     except (KeyError, IndexError, TypeError, AttributeError):
-        pass
+        return None
+
+
+def _get_uv_index_today(data: Weather) -> float | None:
+    """Return today's UV index from the daily forecast data."""
+    today_forecast = _get_today_forecast(data)
+    if today_forecast is None:
+        return None
+
+    value = today_forecast.get("uv_index")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
     return None
 
 
 def _get_heat_force_index_today(data: Weather) -> float | None:
     """Return today's daily heat force index from forecast data."""
-    try:
-        forecast = data["daily"]["forecast"]
-        if isinstance(forecast, list) and forecast and isinstance(forecast[0], dict):
-            return forecast[0].get("heatIndex")
-    except (KeyError, IndexError, TypeError, AttributeError):
-        pass
+    today_forecast = _get_today_forecast(data)
+    if today_forecast is None:
+        return None
+
+    value = today_forecast.get("heatIndex")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
     return None
 
 
