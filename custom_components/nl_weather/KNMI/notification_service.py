@@ -436,7 +436,22 @@ class NotificationService:
             return
 
         for topic in TOPICS:
-            result, _mid = client.subscribe(topic)
+            try:
+                result, _mid = client.subscribe(topic)
+            except Exception as err:
+                _LOGGER.warning(
+                    "KNMI MQTT Paho subscribe raised an exception for topic %s",
+                    topic,
+                    exc_info=err,
+                )
+                self._loop.call_soon_threadsafe(
+                    self._set_connection_error,
+                    MqttError(
+                        "KNMI MQTT subscribe failed for topic "
+                        f"{topic}: {type(err).__name__}"
+                    ),
+                )
+                return
 
             if result != mqtt.MQTT_ERR_SUCCESS:
                 self._loop.call_soon_threadsafe(
@@ -553,8 +568,11 @@ class NotificationService:
         """Decode and dispatch an MQTT notification."""
         try:
             event = json.loads(payload)
-        except json.JSONDecodeError:
-            _LOGGER.warning("KNMI MQTT received invalid JSON payload")
+        except (json.JSONDecodeError, UnicodeDecodeError) as err:
+            _LOGGER.warning(
+                "KNMI MQTT received invalid JSON payload (%s)",
+                type(err).__name__,
+            )
             return
 
         if not isinstance(event, dict):
