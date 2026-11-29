@@ -118,9 +118,25 @@ async def async_update_listener(
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: NLWeatherConfigEntry) -> bool:
-    """Stop notification processing before unloading coordinator platforms."""
-    await entry.runtime_data.notification_service.disconnect()
-    return await hass.config_entries.async_unload_platforms(entry, _PLATFORMS)
+    """Stop notification callbacks before unloading coordinator platforms."""
+    notification_service = entry.runtime_data.notification_service
+    await notification_service.pause_message_processing()
+
+    try:
+        unload_success = await hass.config_entries.async_unload_platforms(
+            entry,
+            _PLATFORMS,
+        )
+    except BaseException:
+        notification_service.resume_message_processing()
+        raise
+
+    if unload_success:
+        await notification_service.disconnect()
+    else:
+        notification_service.resume_message_processing()
+
+    return unload_success
 
 
 async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry):  # noqa: S7503
