@@ -56,9 +56,7 @@ async def test_unload_stops_notification_callbacks_before_unloading_platforms(
     hass = SimpleNamespace(
         config_entries=SimpleNamespace(async_unload_platforms=unload_platforms)
     )
-    entry = SimpleNamespace(
-        runtime_data=SimpleNamespace(notification_service=service)
-    )
+    entry = SimpleNamespace(runtime_data=SimpleNamespace(notification_service=service))
 
     result = await async_unload_entry(hass, entry)
 
