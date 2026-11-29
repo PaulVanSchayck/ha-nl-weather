@@ -391,6 +391,7 @@ async def test_paho_disconnect_cancels_pending_message_callbacks() -> None:
     assert service._paho_client is None
     client.disconnect.assert_called_once_with()
 
+
 @pytest.mark.asyncio
 async def test_paho_subscribe_exception_is_reported() -> None:
     """Surface synchronous Paho subscribe errors instead of waiting for timeout."""
@@ -405,5 +406,3 @@ async def test_paho_subscribe_exception_is_reported() -> None:
     assert service._connection_ready.is_set()
     assert isinstance(service._connection_error, MqttError)
     assert "subscribe failed" in str(service._connection_error)
-
-
