@@ -147,8 +147,9 @@ class NLWeatherUpdateCoordinator(DataUpdateCoordinator[Weather]):
             )
 
             enriched_forecast: list[WeatherDailyForecast] = []
+            daily_forecasts = _filter_daily_forecast(summary["daily"]["forecast"])
 
-            for daily_forecast in summary["daily"]["forecast"]:
+            for daily_forecast in daily_forecasts:
                 day_detail = await self._api.weather_detail(
                     forecast_cell,
                     self._region,
