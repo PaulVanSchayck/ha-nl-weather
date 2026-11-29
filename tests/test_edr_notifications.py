@@ -258,6 +258,7 @@ async def test_edr_not_found_retries_without_advancing_processed_timestamp(
     assert coordinator._latest_filename_datetime == timestamp
     coordinator.async_set_updated_data.assert_called_once()
 
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "coordinator_type",
@@ -393,5 +394,3 @@ async def test_edr_retry_exhaustion_logs_last_error(
     assert fetch.await_count == 3
     assert "after 3 attempts" in caplog.text
     assert "request timed out" in caplog.text
-
-
