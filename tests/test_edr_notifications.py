@@ -77,6 +77,7 @@ async def test_duplicate_notifications_trigger_one_edr_fetch(
     duplicate = asyncio.create_task(
         coordinator.get_coverage_datetime(_event(timestamp))
     )
+    await asyncio.wait({duplicate}, timeout=0.01)
     release_sleep.set()
     await asyncio.gather(first, duplicate)
 
