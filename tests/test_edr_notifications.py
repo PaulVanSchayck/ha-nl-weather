@@ -517,4 +517,3 @@ async def test_superseded_failed_request_skips_retry_backoff(
     assert all(14.9 <= delay <= 15 for delay in sleep_delays)
     assert coordinator._latest_filename_datetime == newer
     coordinator.async_set_updated_data.assert_called_once()
-
