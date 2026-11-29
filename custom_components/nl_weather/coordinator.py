@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from random import randint
 from typing import NotRequired, TypedDict
 
@@ -46,6 +46,16 @@ from .KNMI.notification_service import NotificationService
 from .KNMI.wms import WMS
 
 _LOGGER = logging.getLogger(__name__)
+
+def _filter_daily_forecast(forecast: list[WeatherDailyForecast]) -> list[WeatherDailyForecast]:
+    """Remove daily forecast entries older than the current UTC date."""
+    today = datetime.now(UTC).date().isoformat()
+    return [
+        item
+        for item in forecast
+        if isinstance(item.get("date"), str) and item["date"][:10] >= today
+    ]
+
 
 type Coverage = dict[str, object]
 type NotificationEvent = dict[str, object]
