@@ -47,7 +47,10 @@ from .KNMI.wms import WMS
 
 _LOGGER = logging.getLogger(__name__)
 
-def _filter_daily_forecast(forecast: list[WeatherDailyForecast]) -> list[WeatherDailyForecast]:
+
+def _filter_daily_forecast(
+    forecast: list[WeatherDailyForecast],
+) -> list[WeatherDailyForecast]:
     """Remove daily forecast entries older than the current UTC date."""
     today = datetime.now(UTC).date().isoformat()
     return [
