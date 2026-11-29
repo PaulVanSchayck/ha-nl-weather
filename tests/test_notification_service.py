@@ -406,3 +406,27 @@ async def test_paho_subscribe_exception_is_reported() -> None:
     assert service._connection_ready.is_set()
     assert isinstance(service._connection_error, MqttError)
     assert "subscribe failed" in str(service._connection_error)
+
+
+@pytest.mark.asyncio
+async def test_paho_queued_message_is_ignored_after_shutdown() -> None:
+    """Do not schedule a message callback that was queued before shutdown."""
+    with patch(
+        "custom_components.nl_weather.KNMI.notification_service.sys.platform",
+        "win32",
+    ):
+        service = NotificationService("test-token")
+
+    callback = AsyncMock()
+    service.set_callback(DATASET_OBSERVATIONS, "test-location", callback)
+    event = {"data": {"datasetName": DATASET_OBSERVATIONS}}
+    message = MagicMock(payload=json.dumps(event).encode())
+
+    service._on_paho_message(MagicMock(), None, message)
+    await service.disconnect()
+    await asyncio.sleep(0)
+
+    callback.assert_not_awaited()
+    assert service._stopping.is_set()
+    assert not service._message_tasks
+
