@@ -9,6 +9,7 @@ import pytest
 from custom_components.nl_weather import coordinator as coordinator_module
 from custom_components.nl_weather.coordinator import (
     NLWeatherAutoEDRCoordinator,
+    NLWeatherEDRCoordinator,
     NLWeatherManualEDRCoordinator,
 )
 from custom_components.nl_weather.KNMI.edr import NotFoundError
@@ -38,6 +39,21 @@ def coordinator_factory():
         return coordinator
 
     return create
+
+
+@pytest.mark.asyncio
+async def test_event_driven_coordinator_update_returns_setup_data(
+    coordinator_factory,
+) -> None:
+    """Return data initialized during setup for the required first refresh."""
+    coordinator = coordinator_factory(NLWeatherAutoEDRCoordinator)
+    coordinator.data = {
+        "params": {},
+        "datetime": None,
+        "station_name": "Test station",
+    }
+
+    assert await NLWeatherEDRCoordinator._async_update_data(coordinator) is coordinator.data
 
 
 def _event(timestamp: datetime) -> dict[str, object]:
@@ -128,6 +144,57 @@ async def test_newer_notification_supersedes_pending_older_timestamp(
 
     fetch.assert_awaited_once()
     assert coordinator._latest_filename_datetime == newer
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+async def test_newer_notification_during_edr_fetch_discards_stale_result(
+    coordinator_factory,
+    coordinator_type,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Discard a fetched result when a newer notification arrives in flight."""
+    coordinator = coordinator_factory(coordinator_type)
+    fetch_started = asyncio.Event()
+    release_fetch = asyncio.Event()
+    requested_timestamps: list[datetime] = []
+    older = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    newer = datetime(2026, 1, 1, 0, 20, tzinfo=UTC)
+
+    async def delayed_fetch(*args: object) -> list[dict[str, object]] | dict[str, object]:
+        timestamp = args[0] if coordinator_type is NLWeatherAutoEDRCoordinator else args[1]
+        assert isinstance(timestamp, datetime)
+        requested_timestamps.append(timestamp)
+        if timestamp == older:
+            fetch_started.set()
+            await release_fetch.wait()
+        return [] if coordinator_type is NLWeatherAutoEDRCoordinator else {}
+
+    if coordinator_type is NLWeatherAutoEDRCoordinator:
+        coordinator._edr.get_cube_coverages = AsyncMock(side_effect=delayed_fetch)
+    else:
+        coordinator._edr.get_location_coverage = AsyncMock(side_effect=delayed_fetch)
+
+    monkeypatch.setattr(coordinator_module.asyncio, "sleep", AsyncMock())
+    monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
+
+    older_task = asyncio.create_task(
+        coordinator.get_coverage_datetime(_event(older))
+    )
+    await fetch_started.wait()
+    newer_task = asyncio.create_task(
+        coordinator.get_coverage_datetime(_event(newer))
+    )
+    await asyncio.sleep(0)
+    release_fetch.set()
+    await asyncio.gather(older_task, newer_task)
+
+    assert requested_timestamps == [older, newer]
+    assert coordinator._latest_filename_datetime == newer
+    coordinator.async_set_updated_data.assert_called_once()
 
 
 @pytest.mark.asyncio
