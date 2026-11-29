@@ -78,6 +78,7 @@ class NotificationService:
 
         self._connection_error: Exception | None = None
         self._message_tasks: set[asyncio.Task[None]] = set()
+        self._message_processing_paused = False
 
         _LOGGER.debug(
             "KNMI MQTT notification service initialized: windows=%s",
@@ -517,7 +518,7 @@ class NotificationService:
 
     def _schedule_message(self, payload: bytes) -> None:
         """Schedule MQTT message processing on the asyncio event loop."""
-        if self._stopping.is_set():
+        if self._stopping.is_set() or self._message_processing_paused:
             return
 
         task = self._loop.create_task(
@@ -525,6 +526,25 @@ class NotificationService:
         )
         self._message_tasks.add(task)
         task.add_done_callback(self._message_task_done)
+
+    async def pause_message_processing(self) -> None:
+        """Pause Paho callbacks and await all currently dispatched messages."""
+        self._message_processing_paused = True
+        await self._cancel_message_tasks()
+
+    def resume_message_processing(self) -> None:
+        """Resume message processing after a config-entry unload failure."""
+        if not self._stopping.is_set():
+            self._message_processing_paused = False
+
+    async def _cancel_message_tasks(self) -> None:
+        """Cancel and await every message task owned by this service."""
+        message_tasks = tuple(self._message_tasks)
+        for task in message_tasks:
+            task.cancel()
+
+        if message_tasks:
+            await asyncio.gather(*message_tasks, return_exceptions=True)
 
     def _message_task_done(
         self,
@@ -569,6 +589,9 @@ class NotificationService:
         payload: bytes,
     ) -> None:
         """Decode and dispatch an MQTT notification."""
+        if self._stopping.is_set() or self._message_processing_paused:
+            return
+
         try:
             event = json.loads(payload)
         except (json.JSONDecodeError, UnicodeDecodeError) as err:
@@ -666,12 +689,7 @@ class NotificationService:
                 client.disconnect()
 
         if cancel_message_tasks:
-            message_tasks = tuple(self._message_tasks)
-            for task in message_tasks:
-                task.cancel()
-
-            if message_tasks:
-                await asyncio.gather(*message_tasks, return_exceptions=True)
+            await self._cancel_message_tasks()
 
     async def disconnect(self) -> None:
         """Stop the MQTT notification service."""
