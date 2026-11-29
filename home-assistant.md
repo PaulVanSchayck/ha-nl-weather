@@ -22,6 +22,17 @@ Use this guide with [AGENTS.md](AGENTS.md) and [AI_POLICY.md](AI_POLICY.md). It 
 - Convert expected coordinator/API failures to the appropriate Home Assistant error, such as `UpdateFailed`, while preserving the original exception with `from err`. Do not turn malformed or failed API data into plausible-looking measurements.
 - Treat API responses as untrusted data. Validate shape and types before indexing, converting, or iterating over values.
 
+## Event-driven EDR and MQTT concurrency
+
+- Treat an EDR notification as a signal that an observation may become available, not as proof that the EDR resource is already published.
+- Start the KNMI publication buffer when the notification is received. Use the event loop's monotonic clock (loop.time()) for elapsed-time deadlines; wall-clock datetimes are for KNMI observation timestamps, not timeout measurement.
+- When notification handlers are serialized by a lock, calculate the initial deadline before waiting for the lock and, after acquiring it, wait only for the remaining time. Lock contention must count toward the original 15–25 second publication buffer; do not impose a second full initial delay on queued notifications.
+- Coalesce notifications by retaining the newest pending observation timestamp. Recheck that timestamp before starting an EDR request and again after each awaited request, before updating coordinator state or publishing data. A superseded response must never replace newer data.
+- Keep initial publication buffering separate from retry backoff. Retry only classified transient failures, preserve the existing retry policy, and do not restart the initial notification deadline for a retry.
+- Preserve dispatched MQTT callbacks during transient broker reconnects. Cancel and await integration-owned callback tasks only during terminal shutdown; keep the distinction explicit in task ownership and cleanup code.
+- Add deterministic, offline concurrency tests for both automatic and manual EDR coordinators. Cover duplicate notifications, a newer notification arriving during the initial delay, a newer notification arriving during an in-flight request, superseded-result suppression, and retry behavior. Use asyncio events or controlled clocks rather than real-time sleeps.
+- Assert externally visible behavior in these tests: the exact requested observation timestamp, EDR request count, final processed timestamp, and whether data was published. Include callback completion across reconnect cleanup and cancellation during terminal shutdown for MQTT lifecycle changes.
+
 ## Entities and identity
 
 - Platform setup iterates location subentries and associates entities with the corresponding `config_subentry_id`.
