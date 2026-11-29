@@ -73,3 +73,20 @@ async def test_unload_stops_notification_callbacks_before_unloading_platforms(
     else:
         assert not service._stopping.is_set()
         assert not service._message_processing_paused
+
+        callback_resumed = asyncio.Event()
+
+        async def resumed_callback(_event: dict[str, object]) -> None:
+            """Signal that callback dispatch resumed after the unload failure."""
+            callback_resumed.set()
+
+        service.set_callback(
+            DATASET_OBSERVATIONS,
+            "pending",
+            resumed_callback,
+        )
+        service._schedule_message(
+            b'{"data":{"datasetName":"10-minute-in-situ-meteorological-observations"}}'
+        )
+        await asyncio.wait_for(callback_resumed.wait(), timeout=1)
+        await asyncio.gather(*tuple(service._message_tasks))
