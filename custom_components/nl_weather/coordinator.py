@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from random import randint
 from typing import NotRequired, TypedDict
 
@@ -52,12 +52,23 @@ def _filter_daily_forecast(
     forecast: list[WeatherDailyForecast],
 ) -> list[WeatherDailyForecast]:
     """Remove daily forecast entries older than the current UTC date."""
-    today = datetime.now(UTC).date().isoformat()
-    return [
-        item
-        for item in forecast
-        if isinstance(item.get("date"), str) and item["date"][:10] >= today
-    ]
+    today = datetime.now(UTC).date()
+    filtered_forecast: list[WeatherDailyForecast] = []
+
+    for item in forecast:
+        forecast_date = item.get("date")
+        if not isinstance(forecast_date, str):
+            continue
+
+        try:
+            forecast_day = date.fromisoformat(forecast_date[:10])
+        except ValueError:
+            continue
+
+        if forecast_day >= today:
+            filtered_forecast.append(item)
+
+    return filtered_forecast
 
 
 type Coverage = dict[str, object]
