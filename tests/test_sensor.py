@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from custom_components.nl_weather import sensor as sensor_module
 from custom_components.nl_weather.const import Alert
 from custom_components.nl_weather.KNMI.alerts import Alert as NationwideAlert
 from custom_components.nl_weather.KNMI.alerts import AlertLevel
@@ -144,34 +145,75 @@ def test_get_heat_force_index() -> None:
     assert _get_heat_force_index({}) is None
 
 
-def test_get_heat_force_index_today() -> None:
-    """Test daily heat force index extraction from daily forecast data."""
-    # Valid heat index
+def test_get_heat_force_index_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Return the heat force index only when the first forecast is for today."""
+    monkeypatch.setattr(
+        sensor_module.dt_util,
+        "now",
+        lambda: datetime(2026, 11, 29, tzinfo=UTC),
+    )
     assert (
-        _get_heat_force_index_today({"daily": {"forecast": [{"heatIndex": 21.0}]}})
+        _get_heat_force_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-29", "heatIndex": 21.0}]}}
+        )
         == 21.0
     )
-
-    # Missing heatIndex key in forecast item
+    assert (
+        _get_heat_force_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-30", "heatIndex": 25.0}]}}
+        )
+        is None
+    )
+    assert (
+        _get_heat_force_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-29", "heatIndex": "bad"}]}}
+        )
+        is None
+    )
     assert _get_heat_force_index_today({"daily": {"forecast": [{}]}}) is None
-
-    # Non-mapping forecast item (e.g. None)
     assert _get_heat_force_index_today({"daily": {"forecast": [None]}}) is None
-
-    # Empty forecast list
     assert _get_heat_force_index_today({"daily": {"forecast": []}}) is None
-
-    # Missing daily or forecast structure
     assert _get_heat_force_index_today({"daily": {}}) is None
     assert _get_heat_force_index_today({}) is None
 
 
-def test_get_uv_index_today() -> None:
-    """Read the UV index from the first forecast after coordinator pruning."""
-    assert _get_uv_index_today({"daily": {"forecast": [{"uv_index": 0}]}}) == 0.0
-    assert _get_uv_index_today({"daily": {"forecast": [{"uv_index": 4.5}]}}) == 4.5
-    assert _get_uv_index_today({"daily": {"forecast": [{"uv_index": None}]}}) is None
-    assert _get_uv_index_today({"daily": {"forecast": [{"uv_index": "bad"}]}}) is None
+def test_get_uv_index_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Return the UV index only when the first forecast is for today."""
+    monkeypatch.setattr(
+        sensor_module.dt_util,
+        "now",
+        lambda: datetime(2026, 11, 29, tzinfo=UTC),
+    )
+    assert (
+        _get_uv_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-29", "uv_index": 0}]}}
+        )
+        == 0.0
+    )
+    assert (
+        _get_uv_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-29", "uv_index": 4.5}]}}
+        )
+        == 4.5
+    )
+    assert (
+        _get_uv_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-30", "uv_index": 5.0}]}}
+        )
+        is None
+    )
+    assert (
+        _get_uv_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-29", "uv_index": None}]}}
+        )
+        is None
+    )
+    assert (
+        _get_uv_index_today(
+            {"daily": {"forecast": [{"date": "2026-11-29", "uv_index": "bad"}]}}
+        )
+        is None
+    )
     assert _get_uv_index_today({"daily": {"forecast": []}}) is None
     assert _get_uv_index_today({"daily": {}}) is None
     assert _get_uv_index_today({}) is None
