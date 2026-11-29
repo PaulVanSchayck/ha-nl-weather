@@ -34,3 +34,46 @@ def test_filter_daily_forecast_empty_and_invalid_date(monkeypatch: pytest.Monkey
     monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
     assert _filter_daily_forecast([]) == []
     assert _filter_daily_forecast([{}, {"date": None}, {"date": "2026-11-28"}]) == []
+
+
+async def test_coordinator_prunes_daily_forecast_before_enrichment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exclude yesterday from returned data and detail API requests."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from custom_components.nl_weather.coordinator import NLWeatherUpdateCoordinator
+
+    monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
+    coordinator = SimpleNamespace(
+        _forecast_cell="forecast-cell",
+        _region="region",
+        _api=AsyncMock(),
+    )
+    coordinator._api.weather.return_value = {
+        "hourly": {"forecast": []},
+        "daily": {
+            "forecast": [
+                {"date": "2026-11-28", "precipitation": {}},
+                {"date": "2026-11-29", "precipitation": {}},
+                {"date": "2026-11-30", "precipitation": {}},
+            ]
+        },
+    }
+    coordinator._api.weather_detail.return_value = {
+        "precipitationChance": {"chance": 0},
+        "uvIndex": {"value": 0},
+        "wind": {},
+        "heatIndex": None,
+    }
+
+    result = await NLWeatherUpdateCoordinator._async_update_data(coordinator)
+
+    assert [item["date"] for item in result["daily"]["forecast"]] == [
+        "2026-11-29",
+        "2026-11-30",
+    ]
+    assert [
+        call.args[2] for call in coordinator._api.weather_detail.await_args_list
+    ] == ["2026-11-29", "2026-11-30"]
