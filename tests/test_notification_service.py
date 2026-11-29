@@ -429,4 +429,3 @@ async def test_paho_queued_message_is_ignored_after_shutdown() -> None:
     callback.assert_not_awaited()
     assert service._stopping.is_set()
     assert not service._message_tasks
-
