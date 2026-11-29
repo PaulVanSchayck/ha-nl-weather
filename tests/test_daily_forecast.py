@@ -39,7 +39,17 @@ def test_filter_daily_forecast_empty_and_invalid_date(
     """Discard entries without valid date strings and support empty forecasts."""
     monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
     assert _filter_daily_forecast([]) == []
-    assert _filter_daily_forecast([{}, {"date": None}, {"date": "2026-11-28"}]) == []
+    assert (
+        _filter_daily_forecast(
+            [
+                {},
+                {"date": None},
+                {"date": "not-a-date"},
+                {"date": "2026-11-28"},
+            ]
+        )
+        == []
+    )
 
 
 @pytest.mark.asyncio
