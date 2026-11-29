@@ -409,6 +409,12 @@ class NLWeatherEDRCoordinator(DataUpdateCoordinator[EDRObservationData | None]):
         """Return the event-driven data populated during coordinator setup."""
         return self.data
 
+    async def _async_wait_for_publication(self, deadline: float) -> None:
+        """Wait only for the remaining publication delay after lock contention."""
+        remaining_delay = deadline - asyncio.get_running_loop().time()
+        if remaining_delay > 0:
+            await asyncio.sleep(remaining_delay)
+
     async def _async_setup(self) -> None:
         """Initialize the EDR coordinator and notification callback."""
         self._latest_filename_datetime = await self._edr.get_latest_datetime()
@@ -564,6 +570,9 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
             )
             return
 
+        notification_deadline = (
+            asyncio.get_running_loop().time() + 15 + randint(0, 10)
+        )
         self._pending_filename_datetime = max(
             self._pending_filename_datetime,
             filename_datetime,
@@ -587,7 +596,10 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
 
             last_error: Exception | None = None
             for attempt in range(3):
-                await asyncio.sleep(15 + randint(0, 10))
+                if attempt == 0:
+                    await self._async_wait_for_publication(notification_deadline)
+                else:
+                    await asyncio.sleep(15 + randint(0, 10))
 
                 if filename_datetime != self._pending_filename_datetime:
                     _LOGGER.debug(
@@ -871,6 +883,9 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
             )
             return
 
+        notification_deadline = (
+            asyncio.get_running_loop().time() + 15 + randint(0, 10)
+        )
         self._pending_filename_datetime = max(
             self._pending_filename_datetime,
             filename_datetime,
@@ -895,7 +910,10 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
 
             last_error: Exception | None = None
             for attempt in range(3):
-                await asyncio.sleep(15 + randint(0, 10))
+                if attempt == 0:
+                    await self._async_wait_for_publication(notification_deadline)
+                else:
+                    await asyncio.sleep(15 + randint(0, 10))
 
                 if filename_datetime != self._pending_filename_datetime:
                     _LOGGER.debug(
