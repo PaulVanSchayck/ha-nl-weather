@@ -111,7 +111,7 @@ class NLWeatherObservationDataMixin:
         if condition == ATTR_CONDITION_CLOUDY and cloud_coverage is not None:
             if cloud_coverage <= 75:
                 condition = ATTR_CONDITION_PARTLYCLOUDY
-            if cloud_coverage <= 25:
+            if cloud_coverage <= 20:
                 condition = ATTR_CONDITION_SUNNY
 
             if (wind_speed is not None and wind_speed > 12) or (
