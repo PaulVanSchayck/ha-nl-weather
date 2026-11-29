@@ -48,8 +48,13 @@ async def test_unload_stops_notification_callbacks_before_unloading_platforms(
         _platforms: list[Platform],
     ) -> bool:
         """Verify callbacks have stopped before platform removal starts."""
-        assert service._stopping.is_set()
+        assert service._message_processing_paused
         assert callback_cancelled.is_set()
+        assert not service._message_tasks
+        service._schedule_message(
+            b'{"data":{"datasetName":"10-minute-in-situ-meteorological-observations"}}'
+        )
+        await asyncio.sleep(0)
         assert not service._message_tasks
         return unload_success
 
@@ -61,5 +66,10 @@ async def test_unload_stops_notification_callbacks_before_unloading_platforms(
     result = await async_unload_entry(hass, entry)
 
     assert result is unload_success
-    assert service._stopping.is_set()
     assert not service._message_tasks
+    if unload_success:
+        assert service._stopping.is_set()
+        assert service._message_processing_paused
+    else:
+        assert not service._stopping.is_set()
+        assert not service._message_processing_paused
