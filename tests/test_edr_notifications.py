@@ -190,13 +190,9 @@ async def test_newer_notification_during_edr_fetch_discards_stale_result(
     monkeypatch.setattr(coordinator_module.asyncio, "sleep", AsyncMock())
     monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
 
-    older_task = asyncio.create_task(
-        coordinator.get_coverage_datetime(_event(older))
-    )
+    older_task = asyncio.create_task(coordinator.get_coverage_datetime(_event(older)))
     await fetch_started.wait()
-    newer_task = asyncio.create_task(
-        coordinator.get_coverage_datetime(_event(newer))
-    )
+    newer_task = asyncio.create_task(coordinator.get_coverage_datetime(_event(newer)))
     await asyncio.wait({newer_task}, timeout=0.01)
     release_fetch.set()
     await asyncio.gather(older_task, newer_task)
