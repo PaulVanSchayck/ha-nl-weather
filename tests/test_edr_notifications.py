@@ -394,3 +394,62 @@ async def test_edr_retry_exhaustion_logs_last_error(
     assert fetch.await_count == 3
     assert "after 3 attempts" in caplog.text
     assert "request timed out" in caplog.text
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+async def test_queued_notification_uses_remaining_publication_delay(
+    coordinator_factory,
+    coordinator_type,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Count lock wait time toward the newer notification's publication delay."""
+    coordinator = coordinator_factory(coordinator_type)
+    first_sleep_started = asyncio.Event()
+    release_first_sleep = asyncio.Event()
+    sleep_delays: list[float] = []
+    clock = [0.0]
+    real_sleep = asyncio.sleep
+
+    monkeypatch.setattr(
+        coordinator_module.asyncio,
+        "get_running_loop",
+        lambda: MagicMock(time=lambda: clock[0]),
+    )
+
+    async def controlled_sleep(delay: float) -> None:
+        sleep_delays.append(delay)
+        if len(sleep_delays) == 1:
+            first_sleep_started.set()
+            await release_first_sleep.wait()
+        else:
+            clock[0] += delay
+
+    monkeypatch.setattr(coordinator_module.asyncio, "sleep", controlled_sleep)
+    monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
+    older = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    newer = datetime(2026, 1, 1, 0, 20, tzinfo=UTC)
+
+    first = asyncio.create_task(coordinator.get_coverage_datetime(_event(older)))
+    await first_sleep_started.wait()
+
+    clock[0] = 10.0
+    second = asyncio.create_task(coordinator.get_coverage_datetime(_event(newer)))
+    await real_sleep(0)
+    assert coordinator._pending_filename_datetime == newer
+
+    clock[0] = 15.0
+    release_first_sleep.set()
+    await asyncio.gather(first, second)
+
+    assert sleep_delays == [15, 10]
+    assert coordinator._latest_filename_datetime == newer
+    if coordinator_type is NLWeatherAutoEDRCoordinator:
+        coordinator._edr.get_cube_coverages.assert_awaited_once()
+        assert coordinator._edr.get_cube_coverages.await_args.args[0] == newer
+    else:
+        coordinator._edr.get_location_coverage.assert_awaited_once()
+        assert coordinator._edr.get_location_coverage.await_args.args[1] == newer
+
