@@ -77,6 +77,7 @@ class NotificationService:
         }
 
         self._connection_error: Exception | None = None
+        self._message_tasks: set[asyncio.Task[None]] = set()
 
         _LOGGER.debug(
             "KNMI MQTT notification service initialized: windows=%s",
@@ -504,16 +505,16 @@ class NotificationService:
         task = self._loop.create_task(
             self._handle_message(payload),
         )
+        self._message_tasks.add(task)
+        task.add_done_callback(self._message_task_done)
 
-        task.add_done_callback(
-            self._message_task_done,
-        )
-
-    @staticmethod
     def _message_task_done(
+        self,
         task: asyncio.Task[None],
     ) -> None:
-        """Handle exceptions from asynchronous MQTT message processing."""
+        """Release a completed message task and report unexpected failures."""
+        self._message_tasks.discard(task)
+
         with contextlib.suppress(asyncio.CancelledError):
             exception = task.exception()
 
@@ -627,18 +628,22 @@ class NotificationService:
     async def _disconnect_paho(self) -> None:
         """Disconnect the Windows Paho MQTT client."""
         client = self._paho_client
-
-        if client is None:
-            return
-
         self._paho_client = None
         self._client = None
         self._paho_state = ConnectionState.DISCONNECTED
 
-        _LOGGER.debug("KNMI MQTT Paho disconnecting")
+        if client is not None:
+            _LOGGER.debug("KNMI MQTT Paho disconnecting")
 
-        with contextlib.suppress(Exception):
-            client.disconnect()
+            with contextlib.suppress(Exception):
+                client.disconnect()
+
+        message_tasks = tuple(self._message_tasks)
+        for task in message_tasks:
+            task.cancel()
+
+        if message_tasks:
+            await asyncio.gather(*message_tasks, return_exceptions=True)
 
     async def disconnect(self) -> None:
         """Stop the MQTT notification service."""

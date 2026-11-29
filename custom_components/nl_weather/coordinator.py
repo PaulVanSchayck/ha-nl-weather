@@ -379,6 +379,8 @@ class NLWeatherEDRCoordinator(DataUpdateCoordinator[EDRObservationData | None]):
         self._config = subentry.data
         self._subentry = subentry
         self._latest_filename_datetime = self._INITIAL_DATETIME
+        self._pending_filename_datetime = self._INITIAL_DATETIME
+        self._notification_lock = asyncio.Lock()
         self._station_names: dict[str, str] = {}
 
         self._location = Coordinate(
@@ -390,12 +392,69 @@ class NLWeatherEDRCoordinator(DataUpdateCoordinator[EDRObservationData | None]):
         self,
         event: NotificationEvent,
     ) -> None:
-        """Handle a new KNMI observation notification."""
-        raise NotImplementedError
+        """Fetch and publish the newest available EDR observation data."""
+        filename_datetime = self._get_filename_datetime(event)
 
-    async def _async_update_data(self) -> EDRObservationData | None:
-        """Return the latest event-driven EDR data without polling."""
-        return self.data
+        if filename_datetime <= self._latest_filename_datetime:
+            _LOGGER.debug(
+                "Already have EDR coverage at or after %s",
+                filename_datetime,
+            )
+            return
+
+        self._pending_filename_datetime = max(
+            self._pending_filename_datetime,
+            filename_datetime,
+        )
+
+        async with self._notification_lock:
+            if (
+                filename_datetime <= self._latest_filename_datetime
+                or filename_datetime != self._pending_filename_datetime
+            ):
+                _LOGGER.debug(
+                    "Skipping superseded EDR notification at %s",
+                    filename_datetime,
+                )
+                return
+
+            _LOGGER.debug(
+                "Fetching EDR coverage for %s",
+                filename_datetime,
+            )
+
+            for attempt in range(3):
+                await asyncio.sleep(15 + randint(0, 10))
+
+                if filename_datetime != self._pending_filename_datetime:
+                    _LOGGER.debug(
+                        "Skipping superseded EDR fetch for %s",
+                        filename_datetime,
+                    )
+                    return
+
+                try:
+                    coverages = await self._edr.get_cube_coverages(
+                        filename_datetime,
+                        PARAMETER_ATTRIBUTE_MAP.values(),
+                    )
+                except (NotFoundError, ServerError) as err:
+                    _LOGGER.debug(
+                        "Retry %d/3 fetching EDR coverage for %s: %s",
+                        attempt + 1,
+                        filename_datetime,
+                        err,
+                    )
+                    continue
+
+                self._latest_filename_datetime = filename_datetime
+                self.async_set_updated_data(self._prepare_data(coverages))
+                return
+
+            _LOGGER.warning(
+                "Could not retrieve latest cube coverage at %s after 3 attempts",
+                filename_datetime,
+            )
 
     async def _async_setup(self) -> None:
         """Initialize the EDR coordinator and notification callback."""
@@ -535,7 +594,7 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
         self,
         event: NotificationEvent,
     ) -> None:
-        """Fetch and publish EDR data for a new observation timestamp."""
+        """Fetch and publish the newest available EDR observation data."""
         filename_datetime = self._get_filename_datetime(event)
 
         if filename_datetime <= self._latest_filename_datetime:
@@ -545,36 +604,64 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
             )
             return
 
-        _LOGGER.debug(
-            "Fetching EDR coverage for %s",
+        self._pending_filename_datetime = max(
+            self._pending_filename_datetime,
             filename_datetime,
         )
 
-        for attempt in range(3):
-            await asyncio.sleep(15 + randint(0, 10))
-
-            try:
-                coverages = await self._edr.get_cube_coverages(
-                    filename_datetime,
-                    PARAMETER_ATTRIBUTE_MAP.values(),
-                )
-            except (NotFoundError, ServerError) as err:
+        async with self._notification_lock:
+            if (
+                filename_datetime <= self._latest_filename_datetime
+                or filename_datetime != self._pending_filename_datetime
+            ):
                 _LOGGER.debug(
-                    "Retry %d/3 fetching EDR coverage for %s: %s",
-                    attempt + 1,
+                    "Skipping superseded EDR notification at %s",
                     filename_datetime,
-                    err,
                 )
-                continue
+                return
 
-            self._latest_filename_datetime = filename_datetime
-            self.async_set_updated_data(self._prepare_data(coverages))
-            return
+            _LOGGER.debug(
+                "Fetching EDR coverage for station %s at %s",
+                self._station,
+                filename_datetime,
+            )
 
-        _LOGGER.warning(
-            "Could not retrieve latest cube coverage at %s after 3 attempts",
-            filename_datetime,
-        )
+            for attempt in range(3):
+                await asyncio.sleep(15 + randint(0, 10))
+
+                if filename_datetime != self._pending_filename_datetime:
+                    _LOGGER.debug(
+                        "Skipping superseded EDR fetch for station %s at %s",
+                        self._station,
+                        filename_datetime,
+                    )
+                    return
+
+                try:
+                    coverage = await self._edr.get_location_coverage(
+                        self._station,
+                        filename_datetime,
+                        PARAMETER_ATTRIBUTE_MAP.values(),
+                    )
+                except (NotFoundError, ServerError) as err:
+                    _LOGGER.debug(
+                        "Retry %d/3 fetching EDR coverage for station %s at %s: %s",
+                        attempt + 1,
+                        self._station,
+                        filename_datetime,
+                        err,
+                    )
+                    continue
+
+                self._latest_filename_datetime = filename_datetime
+                self.async_set_updated_data(self._prepare_data(coverage))
+                return
+
+            _LOGGER.warning(
+                "Could not retrieve coverage for %s at %s after 3 attempts",
+                self._station,
+                filename_datetime,
+            )
 
     async def _async_setup(self) -> None:
         """Set up the coordinator and fetch the initial observation data."""
