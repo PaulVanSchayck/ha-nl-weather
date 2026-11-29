@@ -324,3 +324,34 @@ async def test_run_paho_cleans_up_waiter_tasks() -> None:
     pending_task_names = {task.get_name() for task in asyncio.all_tasks()}
     assert "knmi_mqtt_paho_stop" not in pending_task_names
     assert "knmi_mqtt_paho_connection_lost" not in pending_task_names
+
+
+@pytest.mark.asyncio
+async def test_paho_disconnect_cancels_pending_message_callbacks() -> None:
+    """Cancel in-flight Paho message callbacks when the MQTT service stops."""
+    with patch(
+        "custom_components.nl_weather.KNMI.notification_service.sys.platform",
+        "win32",
+    ):
+        service = NotificationService("test-token")
+
+    client = MagicMock()
+    service._paho_client = client
+    service._client = client
+    callback_started = asyncio.Event()
+
+    async def pending_callback(_event: dict[str, object]) -> None:
+        callback_started.set()
+        await asyncio.Future()
+
+    service.set_callback(DATASET_OBSERVATIONS, "pending", pending_callback)
+    event = {"data": {"datasetName": DATASET_OBSERVATIONS}}
+
+    service._schedule_message(json.dumps(event).encode())
+    await callback_started.wait()
+
+    await service.disconnect()
+
+    assert not service._message_tasks
+    assert service._paho_client is None
+    client.disconnect.assert_called_once_with()
