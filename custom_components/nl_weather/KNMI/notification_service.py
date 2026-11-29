@@ -517,6 +517,9 @@ class NotificationService:
 
     def _schedule_message(self, payload: bytes) -> None:
         """Schedule MQTT message processing on the asyncio event loop."""
+        if self._stopping.is_set():
+            return
+
         task = self._loop.create_task(
             self._handle_message(payload),
         )
