@@ -1,8 +1,9 @@
 """Tests for daily forecast filtering in the coordinator."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -10,20 +11,20 @@ from custom_components.nl_weather import coordinator as coordinator_module
 from custom_components.nl_weather.coordinator import _filter_daily_forecast
 
 
-class FrozenDateTime(datetime):
-    """Provide a fixed current UTC date for forecast filtering tests."""
-
-    @classmethod
-    def now(cls, tz: object = None) -> datetime:
-        """Return the frozen datetime, respecting the requested timezone."""
-        return datetime(2026, 11, 29, tzinfo=UTC)
+def _mock_local_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set the Home Assistant clock to 00:30 in Amsterdam."""
+    monkeypatch.setattr(
+        coordinator_module.dt_util,
+        "now",
+        lambda: datetime(2026, 11, 29, 0, 30, tzinfo=ZoneInfo("Europe/Amsterdam")),
+    )
 
 
 def test_filter_daily_forecast_prunes_previous_day(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Keep today's and future forecast entries, removing older entries."""
-    monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
+    """Use the local date even while UTC is still on the previous day."""
+    _mock_local_time(monkeypatch)
     forecasts = [
         {"date": "2026-11-28T00:00:00Z"},
         {"date": "2026-11-29T00:00:00Z", "uv_index": 0},
@@ -37,7 +38,7 @@ def test_filter_daily_forecast_empty_and_invalid_date(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Discard entries without valid date strings and support empty forecasts."""
-    monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
+    _mock_local_time(monkeypatch)
     assert _filter_daily_forecast([]) == []
     assert (
         _filter_daily_forecast(
@@ -56,10 +57,10 @@ def test_filter_daily_forecast_empty_and_invalid_date(
 async def test_coordinator_prunes_daily_forecast_before_enrichment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Exclude yesterday from returned data and detail API requests."""
+    """Exclude yesterday by local date before enrichment and detail API requests."""
     from custom_components.nl_weather.coordinator import NLWeatherUpdateCoordinator
 
-    monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
+    _mock_local_time(monkeypatch)
     coordinator = SimpleNamespace(
         _forecast_cell="forecast-cell",
         _region="region",
