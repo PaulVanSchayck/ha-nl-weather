@@ -618,14 +618,20 @@ class NotificationService:
         """Return whether an aiomqtt error represents token rejection."""
         return "135" in str(error)
 
-    async def _disconnect(self) -> None:
+    async def _disconnect(self, *, cancel_message_tasks: bool = False) -> None:
         """Disconnect the active MQTT client."""
         if self._windows:
-            await self._disconnect_paho()
+            await self._disconnect_paho(
+                cancel_message_tasks=cancel_message_tasks,
+            )
         else:
             self._client = None
 
-    async def _disconnect_paho(self) -> None:
+    async def _disconnect_paho(
+        self,
+        *,
+        cancel_message_tasks: bool = False,
+    ) -> None:
         """Disconnect the Windows Paho MQTT client."""
         client = self._paho_client
         self._paho_client = None
@@ -638,12 +644,13 @@ class NotificationService:
             with contextlib.suppress(Exception):
                 client.disconnect()
 
-        message_tasks = tuple(self._message_tasks)
-        for task in message_tasks:
-            task.cancel()
+        if cancel_message_tasks:
+            message_tasks = tuple(self._message_tasks)
+            for task in message_tasks:
+                task.cancel()
 
-        if message_tasks:
-            await asyncio.gather(*message_tasks, return_exceptions=True)
+            if message_tasks:
+                await asyncio.gather(*message_tasks, return_exceptions=True)
 
     async def disconnect(self) -> None:
         """Stop the MQTT notification service."""
@@ -651,4 +658,4 @@ class NotificationService:
 
         self._stopping.set()
 
-        await self._disconnect()
+        await self._disconnect(cancel_message_tasks=True)
