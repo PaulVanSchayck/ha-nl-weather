@@ -395,6 +395,10 @@ class NLWeatherEDRCoordinator(DataUpdateCoordinator[EDRObservationData | None]):
         """Handle a new KNMI observation notification."""
         raise NotImplementedError
 
+    async def _async_update_data(self) -> EDRObservationData | None:
+        """Return the event-driven data populated during coordinator setup."""
+        return self.data
+
     async def _async_setup(self) -> None:
         """Initialize the EDR coordinator and notification callback."""
         self._latest_filename_datetime = await self._edr.get_latest_datetime()
@@ -587,6 +591,13 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                         err,
                     )
                     continue
+
+                if filename_datetime != self._pending_filename_datetime:
+                    _LOGGER.debug(
+                        "Discarding superseded EDR coverage for %s",
+                        filename_datetime,
+                    )
+                    return
 
                 self._latest_filename_datetime = filename_datetime
                 self.async_set_updated_data(self._prepare_data(coverages))
@@ -878,6 +889,14 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
                         err,
                     )
                     continue
+
+                if filename_datetime != self._pending_filename_datetime:
+                    _LOGGER.debug(
+                        "Discarding superseded EDR coverage for station %s at %s",
+                        self._station,
+                        filename_datetime,
+                    )
+                    return
 
                 self._latest_filename_datetime = filename_datetime
                 self.async_set_updated_data(self._prepare_data(coverage))
