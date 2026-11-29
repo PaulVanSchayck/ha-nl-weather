@@ -395,6 +395,7 @@ async def test_edr_retry_exhaustion_logs_last_error(
     assert "after 3 attempts" in caplog.text
     assert "request timed out" in caplog.text
 
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "coordinator_type",
@@ -452,4 +453,3 @@ async def test_queued_notification_uses_remaining_publication_delay(
     else:
         coordinator._edr.get_location_coverage.assert_awaited_once()
         assert coordinator._edr.get_location_coverage.await_args.args[1] == newer
-
