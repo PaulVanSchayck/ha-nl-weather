@@ -188,7 +188,7 @@ async def test_newer_notification_during_edr_fetch_discards_stale_result(
     newer_task = asyncio.create_task(
         coordinator.get_coverage_datetime(_event(newer))
     )
-    await asyncio.sleep(0)
+    await asyncio.wait({newer_task}, timeout=0.01)
     release_fetch.set()
     await asyncio.gather(older_task, newer_task)
 
