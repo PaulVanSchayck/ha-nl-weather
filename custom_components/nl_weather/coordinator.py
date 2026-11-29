@@ -570,9 +570,7 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
             )
             return
 
-        notification_deadline = (
-            asyncio.get_running_loop().time() + 15 + randint(0, 10)
-        )
+        notification_deadline = asyncio.get_running_loop().time() + 15 + randint(0, 10)
         self._pending_filename_datetime = max(
             self._pending_filename_datetime,
             filename_datetime,
@@ -883,9 +881,7 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
             )
             return
 
-        notification_deadline = (
-            asyncio.get_running_loop().time() + 15 + randint(0, 10)
-        )
+        notification_deadline = asyncio.get_running_loop().time() + 15 + randint(0, 10)
         self._pending_filename_datetime = max(
             self._pending_filename_datetime,
             filename_datetime,
