@@ -1,6 +1,8 @@
 """Tests for daily forecast filtering in the coordinator."""
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -40,9 +42,6 @@ async def test_coordinator_prunes_daily_forecast_before_enrichment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Exclude yesterday from returned data and detail API requests."""
-    from types import SimpleNamespace
-    from unittest.mock import AsyncMock
-
     from custom_components.nl_weather.coordinator import NLWeatherUpdateCoordinator
 
     monkeypatch.setattr(coordinator_module, "datetime", FrozenDateTime)
