@@ -8,6 +8,14 @@ NL Weather is a Home Assistant custom integration for KNMI weather observations 
 2. Inspect the relevant implementation, callers, tests, manifest, dependencies, and CI workflow. Check recent history if intent or compatibility is unclear.
 3. Follow the task's acceptance criteria and keep the diff limited to the requested outcome. Do not perform unrelated refactors or add dependencies without evidence and justification.
 
+## Pull request review workflow
+
+1. Inspect the current PR head, changed files, complete relevant diff, all unresolved review threads, and workflow runs before editing. Read the applicable repository instructions for every changed path.
+2. Verify each review finding against the current implementation and its callers. Classify it as valid, already fixed, invalid, or requiring more evidence; do not apply reviewer-supplied code without independent verification.
+3. For each valid unresolved finding, make the smallest complete fix and add a focused regression test. Tests must exercise the reported execution order or failure mode, not only assert the helper implementation.
+4. Push the change, inspect the resulting commit and diff, and verify the checks for that exact head commit. Distinguish pending, failed, and successful checks; an earlier green run does not validate a later commit.
+5. Reply to each review thread with the code/test evidence. Resolve a thread only after the fix is present on the current PR head and relevant validation has passed. Refresh the thread list afterward and report any remaining unresolved threads.
+
 ## Validation and reporting
 
 Run relevant checks from [home-assistant.md](home-assistant.md). Review the final diff for correctness, security, scope, and unintended changes. Report only commands actually run and their real outcomes; identify failures and checks that were unavailable or not run. Never claim unverified success.
