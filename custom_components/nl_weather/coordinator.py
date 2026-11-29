@@ -614,6 +614,13 @@ class NLWeatherAutoEDRCoordinator(NLWeatherEDRCoordinator):
                 except (NotFoundError, ServerError, ClientError, TimeoutError) as err:
                     if not _is_retryable_edr_error(err):
                         raise
+                    if filename_datetime != self._pending_filename_datetime:
+                        _LOGGER.debug(
+                            "Discarding failed EDR fetch for superseded timestamp %s",
+                            filename_datetime,
+                        )
+                        return
+
                     last_error = err
                     _LOGGER.debug(
                         "Retry %d/3 fetching EDR coverage for %s: %s",
@@ -928,6 +935,13 @@ class NLWeatherManualEDRCoordinator(NLWeatherEDRCoordinator):
                 except (NotFoundError, ServerError, ClientError, TimeoutError) as err:
                     if not _is_retryable_edr_error(err):
                         raise
+                    if filename_datetime != self._pending_filename_datetime:
+                        _LOGGER.debug(
+                            "Discarding failed EDR fetch for superseded timestamp %s",
+                            filename_datetime,
+                        )
+                        return
+
                     last_error = err
                     _LOGGER.debug(
                         "Retry %d/3 fetching EDR coverage for station %s at %s: %s",
