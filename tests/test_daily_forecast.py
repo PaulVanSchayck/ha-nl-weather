@@ -38,6 +38,7 @@ def test_filter_daily_forecast_empty_and_invalid_date(monkeypatch: pytest.Monkey
     assert _filter_daily_forecast([{}, {"date": None}, {"date": "2026-11-28"}]) == []
 
 
+@pytest.mark.asyncio
 async def test_coordinator_prunes_daily_forecast_before_enrichment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
