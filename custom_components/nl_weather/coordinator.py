@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME, CONF_REGION
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -51,8 +52,8 @@ _LOGGER = logging.getLogger(__name__)
 def _filter_daily_forecast(
     forecast: list[WeatherDailyForecast],
 ) -> list[WeatherDailyForecast]:
-    """Remove daily forecast entries older than the current UTC date."""
-    today = datetime.now(UTC).date()
+    """Remove daily forecast entries older than the current local date."""
+    today = dt_util.now().date()
     filtered_forecast: list[WeatherDailyForecast] = []
 
     for item in forecast:
