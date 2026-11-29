@@ -44,9 +44,7 @@ def _event(timestamp: datetime) -> dict[str, object]:
     """Build a KNMI observation notification for the supplied UTC timestamp."""
     return {
         "data": {
-            "filename": timestamp.strftime(
-                "KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc"
-            )
+            "filename": timestamp.strftime("KMDS__OPER_P___10M_OBS_L2_%Y%m%d%H%M.nc")
         }
     }
 
