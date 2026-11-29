@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from aiohttp import ClientConnectionError, ClientResponseError
 
 from custom_components.nl_weather import coordinator as coordinator_module
 from custom_components.nl_weather.coordinator import (
@@ -12,7 +13,7 @@ from custom_components.nl_weather.coordinator import (
     NLWeatherEDRCoordinator,
     NLWeatherManualEDRCoordinator,
 )
-from custom_components.nl_weather.KNMI.edr import NotFoundError
+from custom_components.nl_weather.KNMI.edr import NotFoundError, TokenInvalid
 
 
 @pytest.fixture
@@ -256,3 +257,141 @@ async def test_edr_not_found_retries_without_advancing_processed_timestamp(
     assert fetch.await_count == 2
     assert coordinator._latest_filename_datetime == timestamp
     coordinator.async_set_updated_data.assert_called_once()
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+@pytest.mark.parametrize(
+    "event",
+    [
+        {},
+        {"data": None},
+        {"data": {"filename": "invalid-filename"}},
+    ],
+)
+async def test_malformed_notifications_are_ignored(
+    coordinator_factory,
+    coordinator_type,
+    event: dict[str, object],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Ignore malformed external notifications without attempting an EDR request."""
+    coordinator = coordinator_factory(coordinator_type)
+
+    await coordinator.get_coverage_datetime(event)
+
+    coordinator._edr.get_cube_coverages.assert_not_awaited()
+    coordinator._edr.get_location_coverage.assert_not_awaited()
+    assert "Ignoring malformed KNMI observation notification" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(ClientConnectionError("connection reset"), id="connection"),
+        pytest.param(TimeoutError("request timed out"), id="timeout"),
+        pytest.param(
+            ClientResponseError(
+                request_info=MagicMock(),
+                history=(),
+                status=429,
+                message="rate limited",
+            ),
+            id="rate-limited",
+        ),
+    ],
+)
+async def test_transient_edr_failures_are_retried(
+    coordinator_factory,
+    coordinator_type,
+    error: Exception,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retry temporary transport, timeout, and rate-limit errors."""
+    coordinator = coordinator_factory(coordinator_type)
+    timestamp = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    monkeypatch.setattr(coordinator_module.asyncio, "sleep", AsyncMock())
+    monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
+
+    if coordinator_type is NLWeatherAutoEDRCoordinator:
+        fetch = coordinator._edr.get_cube_coverages
+        fetch.side_effect = [error, []]
+    else:
+        fetch = coordinator._edr.get_location_coverage
+        fetch.side_effect = [error, {}]
+
+    await coordinator.get_coverage_datetime(_event(timestamp))
+
+    assert fetch.await_count == 2
+    assert coordinator._latest_filename_datetime == timestamp
+    coordinator.async_set_updated_data.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+async def test_permanent_edr_authentication_error_is_not_retried(
+    coordinator_factory,
+    coordinator_type,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Propagate rejected credentials instead of repeatedly retrying them."""
+    coordinator = coordinator_factory(coordinator_type)
+    timestamp = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    error = TokenInvalid("token rejected")
+    monkeypatch.setattr(coordinator_module.asyncio, "sleep", AsyncMock())
+    monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
+
+    if coordinator_type is NLWeatherAutoEDRCoordinator:
+        fetch = coordinator._edr.get_cube_coverages
+    else:
+        fetch = coordinator._edr.get_location_coverage
+    fetch.side_effect = error
+
+    with pytest.raises(TokenInvalid) as exc_info:
+        await coordinator.get_coverage_datetime(_event(timestamp))
+
+    assert exc_info.value is error
+    fetch.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+async def test_edr_retry_exhaustion_logs_last_error(
+    coordinator_factory,
+    coordinator_type,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Include the final exception when all transient EDR retries are exhausted."""
+    coordinator = coordinator_factory(coordinator_type)
+    timestamp = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    error = TimeoutError("request timed out")
+    monkeypatch.setattr(coordinator_module.asyncio, "sleep", AsyncMock())
+    monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
+
+    if coordinator_type is NLWeatherAutoEDRCoordinator:
+        fetch = coordinator._edr.get_cube_coverages
+    else:
+        fetch = coordinator._edr.get_location_coverage
+    fetch.side_effect = [error, error, error]
+
+    await coordinator.get_coverage_datetime(_event(timestamp))
+
+    assert fetch.await_count == 3
+    assert "after 3 attempts" in caplog.text
+    assert "request timed out" in caplog.text
+
+
