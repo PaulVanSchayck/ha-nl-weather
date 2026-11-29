@@ -453,3 +453,67 @@ async def test_queued_notification_uses_remaining_publication_delay(
     else:
         coordinator._edr.get_location_coverage.assert_awaited_once()
         assert coordinator._edr.get_location_coverage.await_args.args[1] == newer
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "coordinator_type",
+    [NLWeatherAutoEDRCoordinator, NLWeatherManualEDRCoordinator],
+)
+async def test_superseded_failed_request_skips_retry_backoff(
+    coordinator_factory,
+    coordinator_type,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Release the lock after a failed request when a newer notification is pending."""
+    coordinator = coordinator_factory(coordinator_type)
+    fetch_started = asyncio.Event()
+    release_fetch = asyncio.Event()
+    requested_timestamps: list[datetime] = []
+    sleep_delays: list[float] = []
+    real_sleep = asyncio.sleep
+    older = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    newer = datetime(2026, 1, 1, 0, 20, tzinfo=UTC)
+
+    async def controlled_sleep(delay: float) -> None:
+        sleep_delays.append(delay)
+
+    async def delayed_fetch(
+        *args: object,
+    ) -> list[dict[str, object]] | dict[str, object]:
+        timestamp = (
+            args[0] if coordinator_type is NLWeatherAutoEDRCoordinator else args[1]
+        )
+        assert isinstance(timestamp, datetime)
+        requested_timestamps.append(timestamp)
+
+        if timestamp == older:
+            fetch_started.set()
+            await release_fetch.wait()
+            raise NotFoundError("older observation is not available")
+
+        return [] if coordinator_type is NLWeatherAutoEDRCoordinator else {}
+
+    if coordinator_type is NLWeatherAutoEDRCoordinator:
+        coordinator._edr.get_cube_coverages = AsyncMock(side_effect=delayed_fetch)
+    else:
+        coordinator._edr.get_location_coverage = AsyncMock(side_effect=delayed_fetch)
+
+    monkeypatch.setattr(coordinator_module.asyncio, "sleep", controlled_sleep)
+    monkeypatch.setattr(coordinator_module, "randint", lambda _start, _end: 0)
+
+    older_task = asyncio.create_task(coordinator.get_coverage_datetime(_event(older)))
+    await fetch_started.wait()
+
+    newer_task = asyncio.create_task(coordinator.get_coverage_datetime(_event(newer)))
+    await real_sleep(0)
+    assert coordinator._pending_filename_datetime == newer
+
+    release_fetch.set()
+    await asyncio.gather(older_task, newer_task)
+
+    assert requested_timestamps == [older, newer]
+    assert sleep_delays == [15, 15]
+    assert coordinator._latest_filename_datetime == newer
+    coordinator.async_set_updated_data.assert_called_once()
+
