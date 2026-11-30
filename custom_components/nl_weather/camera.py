@@ -17,7 +17,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from PIL.ImageFile import ImageFile
 
 from .const import (
@@ -30,6 +30,7 @@ from .const import (
     CONF_MARK_LOCATIONS,
     CONF_RADAR_STYLE,
     CONF_ZOOM_LEVEL,
+    DARK_RADAR_SCREEN_STRENGTH,
     DEFAULT_CENTER_MODE,
     DEFAULT_MAP_PROVIDER,
     DEFAULT_OSM_MAP_STYLE,
@@ -352,6 +353,9 @@ class PrecipitationRadarCam(Camera):
         if self._view_bbox != BACKGROUND_IMAGE_BBOX:
             img = self._crop_radar_to_view(img)
 
+        if self._map_provider == MapProvider.OSM:
+            img = self._tint_map_with_radar(img)
+
         draw = ImageDraw.Draw(img)
         draw.text(
             (28, 28),
@@ -392,6 +396,25 @@ class PrecipitationRadarCam(Camera):
         )
         img.close()
         return cropped
+
+    def _tint_map_with_radar(self, img: Image.Image) -> Image.Image:
+        """Blend radar into the map so roads and labels stay visible underneath.
+
+        Multiply darkens a light map with the radar colours; screen lightens a dark
+        map with the dimmed radar. Done before drawing the timestamp, so the text
+        is not blended.
+        """
+        background = self._background_image.convert("RGB")
+        radar = img.convert("RGB")
+        if self._radar_style_key == "dark":
+            radar = radar.point(lambda v: round(v * DARK_RADAR_SCREEN_STRENGTH))
+            tinted = ImageChops.screen(background, radar)
+        else:
+            tinted = ImageChops.multiply(background, radar)
+        tinted = tinted.convert("RGBA")
+        tinted.putalpha(img.getchannel("A"))
+        img.close()
+        return tinted
 
     def _error_image(self) -> bool:
         with io.BytesIO() as output:

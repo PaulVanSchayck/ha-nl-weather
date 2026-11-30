@@ -259,6 +259,9 @@ MINIMALIST_DARK_TILE_URL: Final = (
 STANDARD_OSM_TILE_URL: Final = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 OSM_BACKGROUND_CACHE_TTL: Final = timedelta(days=7)
 OSM_CACHE_TTL_SECONDS: Final = int(OSM_BACKGROUND_CACHE_TTL.total_seconds())
+# The dark radar style goes up to white, which a screen blend turns into solid
+# white. Dimming it first keeps the map visible under heavy precipitation.
+DARK_RADAR_SCREEN_STRENGTH: Final = 0.6
 
 
 class NLWeatherEntityFeature(IntFlag):
