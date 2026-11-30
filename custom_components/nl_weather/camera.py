@@ -21,7 +21,6 @@ from PIL import Image, ImageChops, ImageDraw
 from PIL.ImageFile import ImageFile
 
 from .const import (
-    CONF_CARTO_API_KEY,
     CONF_CENTER_LATITUDE,
     CONF_CENTER_LONGITUDE,
     CONF_CENTER_MODE,
@@ -81,6 +80,8 @@ class PrecipitationRadarCam(Camera):
 
     _radar_style: RadarStyle
     _background_image: ImageFile
+    # Drawn above the radar (vector map style only): place names and markers
+    _label_layer: Image.Image | None = None
     _last_image: bytes | None = None
     _last_image_dt: datetime | None = None
     _last_modified: datetime | None = None
@@ -122,7 +123,6 @@ class PrecipitationRadarCam(Camera):
         self._map_style = OSMMapStyle(
             config_entry.options.get(CONF_MAP_STYLE, DEFAULT_OSM_MAP_STYLE)
         )
-        self._carto_api_key = config_entry.options.get(CONF_CARTO_API_KEY)
         self._radar_style_key = config_entry.options.get(
             CONF_RADAR_STYLE, DEFAULT_RADAR_STYLE
         )
@@ -155,6 +155,7 @@ class PrecipitationRadarCam(Camera):
         )
 
     def _load_static_background(self) -> Image.Image:
+        self._label_layer = None
         path = os.path.join(
             os.path.dirname(__file__), self._radar_style.background_image
         )
@@ -226,26 +227,35 @@ class PrecipitationRadarCam(Camera):
         self._view_bbox = bbox
 
         is_dark = self._radar_style_key == "dark"
-        carto_key = self._carto_api_key
-        img = await tile_manager.async_get_osm_background(
-            self.hass,
-            bbox,
-            osm_size,
-            zoom,
-            self._map_style,
-            is_dark,
-            carto_api_key=carto_key,
-        )
-
-        if self._mark_locations:
-            img = await self.hass.async_add_executor_job(
-                self._add_locations_markers, img, bbox
+        if self._map_style == OSMMapStyle.MINIMALIST:
+            layers = await tile_manager.async_get_vector_layers(
+                self.hass, bbox, osm_size, is_dark
+            )
+            img = layers.terrain.convert("RGBA")
+            label_layer: Image.Image | None = layers.labels
+            bg_cache_path = tile_manager.vector_cache_path(bbox, osm_size, is_dark)
+        else:
+            img = await tile_manager.async_get_osm_background(
+                self.hass, bbox, osm_size, zoom, is_dark
+            )
+            label_layer = None
+            bg_cache_path = tile_manager._get_background_cache_path(
+                bbox, osm_size, zoom, "standard", is_dark
             )
 
+        if self._mark_locations:
+            # Markers go above the radar when there is a label layer
+            if label_layer is not None:
+                label_layer = await self.hass.async_add_executor_job(
+                    self._add_locations_markers, label_layer, bbox
+                )
+            else:
+                img = await self.hass.async_add_executor_job(
+                    self._add_locations_markers, img, bbox
+                )
+
         self._background_image = img
-        bg_cache_path = tile_manager._get_background_cache_path(
-            bbox, osm_size, zoom, self._map_style.value, is_dark, carto_key
-        )
+        self._label_layer = label_layer
         try:
             self._background_mtime = await asyncio.to_thread(
                 os.path.getmtime, bg_cache_path
@@ -353,7 +363,11 @@ class PrecipitationRadarCam(Camera):
         if self._view_bbox != BACKGROUND_IMAGE_BBOX:
             img = self._crop_radar_to_view(img)
 
-        if self._map_provider == MapProvider.OSM:
+        if self._label_layer is not None:
+            # Opaque radar with its original colours, labels and markers above it
+            img = Image.composite(img, self._background_image, img)
+            img.alpha_composite(self._label_layer)
+        elif self._map_provider == MapProvider.OSM:
             img = self._tint_map_with_radar(img)
 
         draw = ImageDraw.Draw(img)

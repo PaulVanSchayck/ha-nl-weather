@@ -43,7 +43,6 @@ CONF_STATION: Final = "station"
 CONF_MODE: Final = "mode"
 CONF_MAP_PROVIDER: Final = "map_provider"
 CONF_MAP_STYLE: Final = "map_style"
-CONF_CARTO_API_KEY: Final = "carto_api_key"
 CONF_ZOOM_LEVEL: Final = "zoom_level"
 CONF_CENTER_MODE: Final = "center_mode"
 CONF_CENTER_LATITUDE: Final = "center_latitude"
@@ -250,12 +249,8 @@ DEFAULT_CENTER_MODE = CenterMode.AUTO
 DEFAULT_ZOOM_LEVEL = "auto"
 DEFAULT_ZOOM_MARGIN = 0.50
 
-MINIMALIST_LIGHT_TILE_URL: Final = (
-    "https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png"
-)
-MINIMALIST_DARK_TILE_URL: Final = (
-    "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png"
-)
+OPENFREEMAP_TILEJSON_URL: Final = "https://tiles.openfreemap.org/planet"
+VECTOR_TILE_MAX_ZOOM: Final = 14
 STANDARD_OSM_TILE_URL: Final = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 OSM_BACKGROUND_CACHE_TTL: Final = timedelta(days=7)
 OSM_CACHE_TTL_SECONDS: Final = int(OSM_BACKGROUND_CACHE_TTL.total_seconds())

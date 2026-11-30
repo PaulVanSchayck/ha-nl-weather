@@ -204,7 +204,6 @@
           "map_provider": "Map background provider",
           "radar_style": "Radar color theme",
           "map_style": "OSM map style",
-          "carto_api_key": "Carto API key",
           "mark_locations": "Mark locations",
           "zoom_level": "Zoom level",
           "center_mode": "Map center mode",
@@ -214,8 +213,7 @@
         "data_description": {
           "map_provider": "Choose between the default static map of the Netherlands or dynamic OpenStreetMap",
           "radar_style": "Select the color style used for the radar image",
-          "map_style": "Minimalist style is recommended for weather radar overlays",
-          "carto_api_key": "Optional free API key from carto.com/basemaps/apikey for minimalist raster tiles",
+          "map_style": "Minimalist style is recommended: place names stay readable on top of the radar",
           "mark_locations": "Mark configured locations and zones on the radar image",
           "zoom_level": "Auto zoom includes all known zones with a 50% margin, or select a fixed zoom level",
           "center_mode": "Center on the weighted center of all known zones or specify custom coordinates",
@@ -234,7 +232,7 @@
     },
     "map_style": {
       "options": {
-        "minimalist": "Minimalist (OpenMapTiles / Positron & Dark Matter)",
+        "minimalist": "Minimalist (OpenFreeMap vector)",
         "standard": "Standard OSM"
       }
     },

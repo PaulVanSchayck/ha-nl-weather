@@ -18,17 +18,18 @@ from PIL import Image, ImageEnhance, ImageOps
 
 from ..const import (
     DEFAULT_ZOOM_MARGIN,
-    MINIMALIST_DARK_TILE_URL,
-    MINIMALIST_LIGHT_TILE_URL,
+    OPENFREEMAP_TILEJSON_URL,
     OSM_CACHE_TTL_SECONDS,
     STANDARD_OSM_TILE_URL,
-    OSMMapStyle,
+    VECTOR_TILE_MAX_ZOOM,
 )
 from .helpers import (
     EARTH_RADIUS_METERS,
     Coordinate,
     epsg4326_to_epsg3857,
 )
+from .mvt import MVTDecodeError, decode_tile
+from .vector_map import MapLayers, render_layers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -174,6 +175,21 @@ def fit_view_to_radar_extent(
     return radar_zoom, radar_bbox, radar_size
 
 
+def view_zoom_for(
+    bbox: tuple[float, float, float, float], size: tuple[int, int]
+) -> float:
+    """Return the (fractional) web map zoom level that shows bbox at size."""
+    resolution = (bbox[2] - bbox[0]) / size[0]
+    return math.log2(WORLD_CIRCUMFERENCE / (TILE_SIZE * resolution))
+
+
+def vector_tile_zoom(
+    bbox: tuple[float, float, float, float], size: tuple[int, int]
+) -> int:
+    """Return the vector tile zoom level used to render bbox at size."""
+    return max(0, min(VECTOR_TILE_MAX_ZOOM, math.floor(view_zoom_for(bbox, size))))
+
+
 def tile_coordinates(x: float, y: float, zoom: int) -> tuple[int, int]:
     """Return tile (tx, ty) containing EPSG:3857 meters (x, y) at zoom."""
     tile_meters = WORLD_CIRCUMFERENCE / (2**zoom)
@@ -236,16 +252,17 @@ class OSMTileManager:
         zoom: int,
         style: str,
         dark: bool,
-        carto_api_key: str | None = None,
     ) -> str:
-        key_str = f"{style}_{dark}_{carto_api_key or ''}_{zoom}_{bbox[0]:.1f}_{bbox[1]:.1f}_{bbox[2]:.1f}_{bbox[3]:.1f}_{size[0]}_{size[1]}"
+        key_str = f"{style}_{dark}_{zoom}_{bbox[0]:.1f}_{bbox[1]:.1f}_{bbox[2]:.1f}_{bbox[3]:.1f}_{size[0]}_{size[1]}"
         hash_digest = hashlib.sha256(key_str.encode()).hexdigest()[:16]
         return os.path.join(self._cache_dir, f"bg_{hash_digest}.png")
 
-    def _get_tile_cache_path(self, style: str, zoom: int, tx: int, ty: int) -> str:
+    def _get_tile_cache_path(
+        self, style: str, zoom: int, tx: int, ty: int, ext: str = "png"
+    ) -> str:
         tile_dir = os.path.join(self._tiles_dir, style, str(zoom), str(tx))
         os.makedirs(tile_dir, exist_ok=True)
-        return os.path.join(tile_dir, f"{ty}.png")
+        return os.path.join(tile_dir, f"{ty}.{ext}")
 
     async def _fetch_tile(
         self,
@@ -297,7 +314,6 @@ class OSMTileManager:
         bbox: tuple[float, float, float, float],
         size: tuple[int, int],
         zoom: int,
-        style: str,
         dark: bool,
     ) -> Image.Image:
         cols = txmax - txmin + 1
@@ -307,9 +323,7 @@ class OSMTileManager:
         for (tx, ty), data in tiles_data.items():
             if not data:
                 continue
-            tile_img = Image.open(io.BytesIO(data))
-            if style == OSMMapStyle.STANDARD:
-                tile_img = transform_standard_osm_tile(tile_img, dark)
+            tile_img = transform_standard_osm_tile(Image.open(io.BytesIO(data)), dark)
             paste_x = (tx - txmin) * TILE_SIZE
             paste_y = (ty - tymin) * TILE_SIZE
             canvas.paste(tile_img, (paste_x, paste_y))
@@ -335,18 +349,16 @@ class OSMTileManager:
         bbox: tuple[float, float, float, float],
         size: tuple[int, int],
         zoom: int,
-        style: OSMMapStyle,
         dark: bool,
-        carto_api_key: str | None = None,
         cache_ttl: int = OSM_CACHE_TTL_SECONDS,
     ) -> Image.Image:
-        """Fetch, stitch, and cache the background map image for the given BBOX.
+        """Fetch, stitch, and cache the raster OSM background for the given BBOX.
 
         The background is cached for a week (cache_ttl). If fetching a new map
         fails, the existing cached background is preserved and returned.
         """
         bg_cache_path = self._get_background_cache_path(
-            bbox, size, zoom, style.value, dark, carto_api_key
+            bbox, size, zoom, "standard", dark
         )
 
         cached_bg = await asyncio.to_thread(os.path.exists, bg_cache_path)
@@ -367,25 +379,8 @@ class OSMTileManager:
         txmin, tymax = tile_coordinates(xmin, ymin, zoom)
         txmax, tymin = tile_coordinates(xmax, ymax, zoom)
 
-        effective_style = style
-        if style == OSMMapStyle.MINIMALIST:
-            if carto_api_key:
-                base_url = (
-                    MINIMALIST_DARK_TILE_URL if dark else MINIMALIST_LIGHT_TILE_URL
-                )
-                url_template = f"{base_url}?key={carto_api_key}"
-                cache_style_key = "minimalist_dark" if dark else "minimalist_light"
-            else:
-                _LOGGER.info(
-                    "Minimalist map style selected but no Carto API key provided; "
-                    "falling back to transformed OpenStreetMap tiles"
-                )
-                url_template = STANDARD_OSM_TILE_URL
-                cache_style_key = "standard"
-                effective_style = OSMMapStyle.STANDARD
-        else:
-            url_template = STANDARD_OSM_TILE_URL
-            cache_style_key = "standard"
+        url_template = STANDARD_OSM_TILE_URL
+        cache_style_key = "standard"
 
         tasks: list[asyncio.Task[tuple[tuple[int, int], bytes | None]]] = []
 
@@ -432,7 +427,6 @@ class OSMTileManager:
                     bbox,
                     size,
                     zoom,
-                    effective_style,
                     dark,
                 )
                 img.save(bg_cache_path, format="PNG")
@@ -451,4 +445,118 @@ class OSMTileManager:
                 return await hass.async_add_executor_job(
                     lambda: Image.open(bg_cache_path).convert("RGBA")
                 )
+            raise
+
+    def vector_cache_path(
+        self,
+        bbox: tuple[float, float, float, float],
+        size: tuple[int, int],
+        dark: bool,
+    ) -> str:
+        """Return the cache path of the rendered vector terrain layer."""
+        return self._get_background_cache_path(
+            bbox, size, vector_tile_zoom(bbox, size), "vector", dark
+        )
+
+    async def _async_vector_tile_url(self) -> str:
+        """Return the current (versioned) OpenFreeMap tile URL template."""
+        if self._session is None:
+            raise aiohttp.ClientError("No active HTTP session")
+        async with self._session.get(
+            OPENFREEMAP_TILEJSON_URL, headers={"User-Agent": USER_AGENT}
+        ) as resp:
+            resp.raise_for_status()
+            tilejson = await resp.json(content_type=None)
+        return tilejson["tiles"][0]
+
+    async def async_get_vector_layers(
+        self,
+        hass: HomeAssistant,
+        bbox: tuple[float, float, float, float],
+        size: tuple[int, int],
+        dark: bool,
+        cache_ttl: int = OSM_CACHE_TTL_SECONDS,
+    ) -> MapLayers:
+        """Fetch OpenFreeMap vector tiles and render terrain and label layers.
+
+        Both layers are cached for a week (cache_ttl). If fetching new tiles
+        fails, the existing cached layers are preserved and returned.
+        """
+        view_zoom = view_zoom_for(bbox, size)
+        zoom = vector_tile_zoom(bbox, size)
+        terrain_path = self.vector_cache_path(bbox, size, dark)
+        labels_path = terrain_path.removesuffix(".png") + "_labels.png"
+
+        def load_cached() -> MapLayers:
+            return MapLayers(
+                Image.open(terrain_path).convert("RGB"),
+                Image.open(labels_path).convert("RGBA"),
+            )
+
+        async def keep_cached(reason: str) -> MapLayers:
+            _LOGGER.warning("%s; keeping existing cached vector map layers", reason)
+            for path in (terrain_path, labels_path):
+                await asyncio.to_thread(_touch_file_sync, path)
+            return await hass.async_add_executor_job(load_cached)
+
+        cached = all(
+            [
+                await asyncio.to_thread(os.path.exists, terrain_path),
+                await asyncio.to_thread(os.path.exists, labels_path),
+            ]
+        )
+        if cached:
+            try:
+                mtime = await asyncio.to_thread(os.path.getmtime, terrain_path)
+                if time.time() - mtime < cache_ttl:
+                    return await hass.async_add_executor_job(load_cached)
+            except OSError:
+                return await hass.async_add_executor_job(load_cached)
+
+        try:
+            url_template = await self._async_vector_tile_url()
+        except (aiohttp.ClientError, TimeoutError, KeyError, IndexError) as err:
+            if cached:
+                return await keep_cached(f"Error fetching OpenFreeMap TileJSON ({err})")
+            raise
+
+        xmin, ymin, xmax, ymax = bbox
+        txmin, tymax = tile_coordinates(xmin, ymin, zoom)
+        txmax, tymin = tile_coordinates(xmax, ymax, zoom)
+
+        async def fetch_indexed(tx: int, ty: int):
+            url = url_template.format(z=zoom, x=tx, y=ty)
+            path = self._get_tile_cache_path("openfreemap", zoom, tx, ty, "pbf")
+            return (tx, ty), await self._fetch_tile(url, path, cache_ttl=cache_ttl)
+
+        results = await asyncio.gather(
+            *(
+                fetch_indexed(tx, ty)
+                for tx in range(txmin, txmax + 1)
+                for ty in range(tymin, tymax + 1)
+            )
+        )
+        tiles = {key: data for key, data in results if data is not None}
+        if cached and len(tiles) < len(results):
+            return await keep_cached(
+                f"Failed to fetch vector tiles (retrieved {len(tiles)}/{len(results)})"
+            )
+
+        def render_and_save() -> MapLayers:
+            decoded = {}
+            for key, data in tiles.items():
+                try:
+                    decoded[key] = decode_tile(data)
+                except MVTDecodeError as err:
+                    _LOGGER.warning("Skipping undecodable vector tile %s: %s", key, err)
+            layers = render_layers(decoded, zoom, view_zoom, bbox, size, dark)
+            layers.terrain.save(terrain_path, format="PNG")
+            layers.labels.save(labels_path, format="PNG")
+            return layers
+
+        try:
+            return await hass.async_add_executor_job(render_and_save)
+        except OSError as err:
+            if cached:
+                return await keep_cached(f"Error rendering vector map ({err})")
             raise
