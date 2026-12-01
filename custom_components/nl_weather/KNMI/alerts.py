@@ -71,11 +71,11 @@ def _point_in_ring(px: float, py: float, ring: list[tuple[float, float]]) -> boo
     return inside
 
 
-def get_active_alerts(
-    alerts: list[Alert] | None, lat: float, lon: float, now: datetime
+def get_alerts_for_location(
+    alerts: list[Alert] | None, lat: float, lon: float
 ) -> list[Alert]:
-    """Alerts active now that cover the location, keeping the input order."""
-    return [a for a in alerts or [] if a.is_active(now) and a.contains(lat, lon)]
+    """Alerts covering the location, keeping the input order."""
+    return [a for a in alerts or [] if a.contains(lat, lon)]
 
 
 def _parse_dt(value: str) -> datetime:

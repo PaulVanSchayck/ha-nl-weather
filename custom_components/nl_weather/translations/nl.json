@@ -26,10 +26,10 @@
         }
       },
       "weather_alert_count": {
-        "name": "Aantal waarschuwingen"
+        "name": "Aantal actieve waarschuwingen"
       },
       "weather_alert_level": {
-        "name": "Waarschuwingscode",
+        "name": "Code actieve waarschuwing",
         "state": {
           "orange": "Oranje",
           "yellow": "Geel",

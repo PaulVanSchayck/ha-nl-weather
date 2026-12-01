@@ -56,7 +56,7 @@ from .coordinator import (
     NLWeatherEDRCoordinator,
     NLWeatherUpdateCoordinator,
 )
-from .KNMI.alerts import Alert, AlertLevel, get_active_alerts
+from .KNMI.alerts import Alert, AlertLevel, get_alerts_for_location
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,7 @@ class AlertSensorDescription(SensorEntityDescription):
     extra_state_attributes_fn: Callable[[list[Alert]], dict[str, Any]] | None = field(
         default=None, repr=False
     )
+    include_inactive_alerts: bool = False
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,7 @@ ALERT_SENSOR_DESCRIPTIONS: list[AlertSensorDescription] = [
         icon="mdi:weather-cloudy-alert",
         value_fn=_get_alert_description,
         extra_state_attributes_fn=_get_alert_attributes,
+        include_inactive_alerts=True,
     ),
     AlertSensorDescription(
         key="alert_count",
@@ -434,6 +436,8 @@ async def async_setup_entry(
 
 
 class NLAlertSensor(CoordinatorEntity[NLWeatherAlertsCoordinator], SensorEntity):
+    entity_description: AlertSensorDescription
+
     def __init__(
         self,
         coordinator: NLWeatherAlertsCoordinator,
@@ -456,23 +460,27 @@ class NLAlertSensor(CoordinatorEntity[NLWeatherAlertsCoordinator], SensorEntity)
         self._value_fn = desc.value_fn
 
     @property
-    def active_alerts(self) -> list[Alert]:
-        """Active alerts at this location, most severe first.
+    def alerts(self) -> list[Alert]:
+        """Alerts at this location, with active alerts first.
 
         Only re-evaluated on coordinator updates, so an alert can start or
         expire up to one polling interval late.
         """
-        return get_active_alerts(self.coordinator.data, self._lat, self._lon, utcnow())
+        alerts = get_alerts_for_location(self.coordinator.data, self._lat, self._lon)
+        now = utcnow()
+        if self.entity_description.include_inactive_alerts:
+            return sorted(alerts, key=lambda alert: not alert.is_active(now))
+        return [alert for alert in alerts if alert.is_active(now)]
 
     @property
     def native_value(self):
-        return self._value_fn(self.active_alerts)
+        return self._value_fn(self.alerts)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         if self.entity_description.extra_state_attributes_fn is None:
             return None
-        return self.entity_description.extra_state_attributes_fn(self.active_alerts)
+        return self.entity_description.extra_state_attributes_fn(self.alerts)
 
 
 class NLObservationSensor(CoordinatorEntity[NLWeatherEDRCoordinator], SensorEntity):

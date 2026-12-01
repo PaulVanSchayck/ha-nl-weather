@@ -26,10 +26,10 @@
         }
       },
       "weather_alert_count": {
-        "name": "Warnings count"
+        "name": "Active warning count"
       },
       "weather_alert_level": {
-        "name": "Warning level",
+        "name": "Active warning level",
         "state": {
           "orange": "Orange",
           "yellow": "Yellow",
