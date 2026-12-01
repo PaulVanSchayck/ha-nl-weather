@@ -89,6 +89,9 @@ WEATHER_MAP_HATCH_DARK: Final = (255, 255, 255)
 WEATHER_MAP_HATCH_RATE: Final = 5.0  # mm/h
 
 CARTOON_PUFF_PX: Final = 18.0
+CARTOON_DRIFT_PX: Final = 3  # puff drift per frame
+CARTOON_FALL_PX: Final = 6  # rain streak fall per frame (less than half the period)
+CARTOON_DASH_PERIOD: Final = 26
 
 
 def palette_for_style(radar_style_key: str) -> RainPalette:
@@ -132,12 +135,13 @@ def render_radar_layer(
     frame_bbox: BBox,
     view_bbox: BBox,
     size: tuple[int, int],
-    phase: float = 0.0,
+    frame_index: int = 0,
 ) -> Image.Image:
     """Draw the part of frame (covering frame_bbox) inside view_bbox at size.
 
     Returns an RGBA layer that is transparent where it is dry and outside the
-    radar extent. phase (0..1) animates the cartoon look.
+    radar extent. frame_index (one step per 10 minutes) animates the cartoon
+    look: consecutive frames move a little further.
     """
     if rendering == RadarRendering.CLASSIC:
         return frame.transform(
@@ -149,7 +153,7 @@ def render_radar_layer(
     extent = _extent(frame.size, frame_bbox, view_bbox)
     cell_px = size[0] / max(1e-9, extent[2] - extent[0])
     v = _rain_field(frame, palette, frame_bbox, view_bbox, size, _SIGMA[rendering])
-    layer = _RENDERERS[rendering](v, palette, phase, cell_px)
+    layer = _RENDERERS[rendering](v, palette, frame_index, cell_px)
     return _clip_to_frame(layer, frame.size, extent)
 
 
@@ -274,7 +278,7 @@ def _ramp_lut(palette: RainPalette) -> np.ndarray:
 
 
 def _render_smooth(
-    v: np.ndarray, palette: RainPalette, phase: float, cell_px: float
+    v: np.ndarray, palette: RainPalette, frame_index: int, cell_px: float
 ) -> Image.Image:
     index = (v - DRY) * ((_RAMP_SIZE - 1) / (_RAMP_MAX - DRY))
     index = np.clip(index, 0, _RAMP_SIZE - 1).astype(np.int16)
@@ -308,12 +312,17 @@ def _bands(v: np.ndarray, palette: RainPalette):
     u is the band coordinate (integer k exactly on edge k) and fu its
     per-pixel change.
     """
-    xp, fp, _ = _band_tables(palette)
-    u = np.interp(v, xp, fp).astype(np.float32)
+    xp, _, _ = _band_tables(palette)
+    # Piecewise-linear map in float32 (np.interp would compute in float64)
+    seg = np.searchsorted(xp, v, side="right") - 1
+    np.clip(seg, 0, len(xp) - 2, out=seg)
+    lo = xp[seg]
+    u = seg.astype(np.float32) + (v - lo) / (xp[seg + 1] - lo)
+    np.clip(u, np.float32(0), np.float32(len(xp) - 1), out=u)
     fu = _fwidth(u)
     k = np.rint(u).astype(np.intp)
     np.clip(k, 1, len(xp) - 2, out=k)
-    t = (u - k) / fu
+    t = (u - k.astype(np.float32)) / fu
     t += np.float32(0.5)
     np.clip(t, np.float32(0), np.float32(1), out=t)
     return k - 1, k, t, u, fu
@@ -332,7 +341,7 @@ def _band_rgba(palette: RainPalette, lower, upper, t) -> np.ndarray:
 
 
 def _render_isobands(
-    v: np.ndarray, palette: RainPalette, phase: float, cell_px: float
+    v: np.ndarray, palette: RainPalette, frame_index: int, cell_px: float
 ) -> Image.Image:
     lower, upper, t, _, _ = _bands(v, palette)
     return Image.fromarray(_band_rgba(palette, lower, upper, t), "RGBA")
@@ -340,7 +349,7 @@ def _render_isobands(
 
 # ---------------------------------------------------------------- weather map
 def _render_weather_map(
-    v: np.ndarray, palette: RainPalette, phase: float, cell_px: float
+    v: np.ndarray, palette: RainPalette, frame_index: int, cell_px: float
 ) -> Image.Image:
     """Translucent bands, contour lines at class edges, hatched heavy rain."""
     lower, upper, t, u, fu = _bands(v, palette)
@@ -390,7 +399,7 @@ def _box_blur(field: np.ndarray, radius: int, passes: int = 2) -> np.ndarray:
 
 
 def _render_soft_3d(
-    v: np.ndarray, palette: RainPalette, phase: float, cell_px: float
+    v: np.ndarray, palette: RainPalette, frame_index: int, cell_px: float
 ) -> Image.Image:
     """Colour ramp clouds lit from the top-left, with a soft drop shadow."""
     index = (v - DRY) * ((_RAMP_SIZE - 1) / (_RAMP_MAX - DRY))
@@ -459,20 +468,20 @@ def _shift(field: np.ndarray, dy: int, dx: int, fill: float) -> np.ndarray:
 
 
 def _render_cartoon(
-    v: np.ndarray, palette: RainPalette, phase: float, cell_px: float
+    v: np.ndarray, palette: RainPalette, frame_index: int, cell_px: float
 ) -> Image.Image:
     """Cel-shaded puffy clouds with ink outlines and falling rain streaks.
 
     The silhouette is a pixel-space signed distance pushed out by tileable
-    puffs, so puffs keep the same on-screen size at every zoom. phase (0..1)
-    drifts the puffs and moves the streaks.
+    puffs, so puffs keep the same on-screen size at every zoom. Each frame
+    drifts the puffs a few pixels and lets the rain streaks fall a few pixels;
+    the texture tiles, so the drift never snaps back.
     """
     height, width = v.shape
     texture = _puff_texture()
     n = texture.shape[0]
-    offset = int(phase * 48)
-    rows = (np.arange(height) + offset // 2) % n
-    cols = (np.arange(width) + offset) % n
+    rows = (np.arange(height) + frame_index * CARTOON_DRIFT_PX // 2) % n
+    cols = (np.arange(width) + frame_index * CARTOON_DRIFT_PX) % n
     bumps = texture[np.ix_(rows, cols)]
 
     # Signed distance (px, > 0 inside) from a wide smooth ramp around the edge
@@ -519,7 +528,8 @@ def _render_cartoon(
 
     ys, xs = _grid(height, width)
     lane = (xs + (ys * 0.35).astype(np.int32)) % 16
-    dash = ((ys - int(phase * 130) + (xs // 16) * 7) % 26) < 10
+    fall = frame_index * CARTOON_FALL_PX % CARTOON_DASH_PERIOD
+    dash = ((ys - fall + (xs // 16) * 7) % CARTOON_DASH_PERIOD) < 10
     streak = dash & (
         ((inner > medium) & (lane < 2)) | ((inner > heavy) & (lane % 8 < 2))
     )

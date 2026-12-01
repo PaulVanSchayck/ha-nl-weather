@@ -335,21 +335,34 @@ class PrecipitationRadarCam(Camera):
             time += timedelta(minutes=10)
 
         time_to_image: dict[datetime, Image.Image] = {}
-        # Frames are processed in the executor as soon as they arrive, so
-        # downloading and rendering overlap and the event loop is never blocked
-        processing: dict[datetime, asyncio.Future[Image.Image]] = {}
-        slots = asyncio.Semaphore(FRAME_PROCESSING_CONCURRENCY)
+        # Downloaded frames wait here; workers render the earliest one first in
+        # the executor, so downloading and rendering overlap, the event loop is
+        # never blocked, and a timeout drops the far end of the forecast rather
+        # than random frames.
+        ready: dict[datetime, io.BytesIO] = {}
+        downloads_done = False
+        wake = asyncio.Event()
 
-        async def process(buf: io.BytesIO, img_time: datetime) -> Image.Image:
-            async with slots:
-                return await self.hass.async_add_executor_job(
-                    self._process_radar_frame, buf, img_time, ref_time
-                )
+        async def worker() -> None:
+            while True:
+                if not ready:
+                    if downloads_done:
+                        return
+                    wake.clear()
+                    await wake.wait()
+                    continue
+                img_time = min(ready)
+                buf = ready.pop(img_time)
+                try:
+                    time_to_image[img_time] = await self.hass.async_add_executor_job(
+                        self._process_radar_frame, buf, img_time, ref_time
+                    )
+                except Exception:
+                    _LOGGER.exception("Error processing radar image")
 
-        def collect_processed() -> None:
-            for img_time, job in processing.items():
-                if job.done() and not job.cancelled() and job.exception() is None:
-                    time_to_image[img_time] = job.result()
+        workers = [
+            asyncio.create_task(worker()) for _ in range(FRAME_PROCESSING_CONCURRENCY)
+        ]
 
         _LOGGER.debug(f"Fetching {len(pending_tasks)} radar images")
 
@@ -364,26 +377,19 @@ class PrecipitationRadarCam(Camera):
                         continue
                     except Exception:
                         _LOGGER.exception("Error processing radar image")
-                        for task in pending_tasks:
-                            task.cancel()
                         break
-                    processing[img_time] = asyncio.ensure_future(process(buf, img_time))
-                for job in processing.values():
-                    try:
-                        await job
-                    except Exception:
-                        _LOGGER.exception("Error processing radar image")
-                        break
-            collect_processed()
+                    ready[img_time] = buf
+                    wake.set()
+                downloads_done = True
+                wake.set()
+                await asyncio.gather(*workers)
         except TimeoutError:
-            for task in pending_tasks:
-                task.cancel()
-            collect_processed()
-            for job in processing.values():
-                job.cancel()
             _LOGGER.warning(
                 f"Retrieving radar images timed out after 7 seconds and {len(time_to_image)} radar frames"
             )
+        finally:
+            for task in (*pending_tasks, *workers):
+                task.cancel()
 
         _LOGGER.debug(f"Retrieved and processed {len(time_to_image)} radar frames")
         return time_to_image
@@ -404,7 +410,7 @@ class PrecipitationRadarCam(Camera):
                 BACKGROUND_IMAGE_BBOX,
                 self._view_bbox,
                 self._background_image.size,
-                phase=(img_time.timestamp() // 600 % 8) / 8,
+                frame_index=int(img_time.timestamp() // 600),
             )
             img.close()
             img = self._background_image.copy()
