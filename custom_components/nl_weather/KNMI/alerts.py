@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
 from typing import Any
@@ -80,6 +81,32 @@ def get_alerts_for_location(
 
 def _parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def mock_time_delta(snapshot: dict[str, Any], now: datetime) -> timedelta:
+    """Delta that moves the earliest onset in the snapshot to `now`."""
+    onsets = [
+        _parse_dt(item["onset"])
+        for warning in snapshot["warnings"]
+        for item in (warning, *warning.get("parts", []))
+        if "onset" in item
+    ]
+    return now - min(onsets) if onsets else timedelta(0)
+
+
+def shift_snapshot_times(snapshot: dict[str, Any], delta: timedelta) -> dict[str, Any]:
+    """Return a copy of the snapshot with all onset/expires moved by delta."""
+    shifted = copy.deepcopy(snapshot)
+    for warning in shifted["warnings"]:
+        for item in (warning, *warning.get("parts", [])):
+            for key in ("onset", "expires"):
+                if key in item:
+                    item[key] = (
+                        (_parse_dt(item[key]) + delta)
+                        .astimezone(UTC)
+                        .strftime("%Y-%m-%dT%H:%M:%SZ")
+                    )
+    return shifted
 
 
 def _polygons(geometry: dict[str, Any]) -> list[list[list[tuple[float, float]]]]:

@@ -1,0 +1,108 @@
+{
+  "warnings": [
+    {
+      "id": "4f6d5669-01fd-50e8-b4fd-f4c2bc9775ae",
+      "weatherType": 1368,
+      "onset": "2026-06-26T12:00:00Z",
+      "expires": "2026-06-26T22:00:00Z",
+      "headline": "Vroege waarschuwing voor onweersbuien",
+      "description": "Vanaf donderdagmiddag kunnen zware onweersbuien ontstaan.",
+      "detailedDescription": "Hier komt nog een uitgebreidere tekst over de onweersbuien die donderdagmiddag in het zuiden ontstaan. De buien trekken in de loop van de avond naar het noordoosten en gaan plaatselijk gepaard met hagel, zware windstoten en veel regen in korte tijd.",
+      "mapImageAccessibilityDescription": "Vroege waarschuwing voor onweersbuien in twee aangrenzende gebieden, code geel en code oranje.",
+      "parts": [
+        {
+          "id": "ad1aec48-195d-5167-bcd5-a6fb7d270682",
+          "color": "yellow",
+          "onset": "2026-06-26T12:00:00Z",
+          "expires": "2026-06-26T22:00:00Z",
+          "area": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    3.3,
+                    51.3
+                  ],
+                  [
+                    4.5,
+                    51.3
+                  ],
+                  [
+                    4.5,
+                    52.2
+                  ],
+                  [
+                    3.3,
+                    52.2
+                  ],
+                  [
+                    3.3,
+                    51.3
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    5.1,
+                    52
+                  ],
+                  [
+                    6.4,
+                    52
+                  ],
+                  [
+                    6.4,
+                    53.1
+                  ],
+                  [
+                    5.1,
+                    53.1
+                  ],
+                  [
+                    5.1,
+                    52
+                  ]
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "id": "987d8233-c35a-59c2-b0e8-ab74bbb7e114",
+          "color": "orange",
+          "onset": "2026-06-26T15:00:00Z",
+          "expires": "2026-06-26T20:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  4.4,
+                  51.8
+                ],
+                [
+                  5.4,
+                  51.8
+                ],
+                [
+                  5.4,
+                  52.7
+                ],
+                [
+                  4.4,
+                  52.7
+                ],
+                [
+                  4.4,
+                  51.8
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

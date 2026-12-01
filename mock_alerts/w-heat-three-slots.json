@@ -1,0 +1,223 @@
+{
+  "warnings": [
+    {
+      "id": "600f2b45-fa4a-57da-adb1-2f9e1799e5b2",
+      "weatherType": 1365,
+      "onset": "2026-06-20T09:00:00Z",
+      "expires": "2026-06-21T20:00:00Z",
+      "headline": "Extreme hitte, vandaag en morgen in het zuidwesten en noordoosten",
+      "description": "Vanaf het middaguur loopt de temperatuur snel op, met in het zuidwesten en het noordoosten maxima van 35 tot 38 graden. In de loop van de middag wordt het in het midden van het land plaatselijk 39 graden; daar geldt code oranje voor zeer hoge temperaturen.\n\nOok 's nachts blijft het warm. De minimumtemperatuur zakt nauwelijks onder de 22 graden en in stedelijk gebied koelt het nog slechter af, waardoor het lichaam weinig gelegenheid krijgt om te herstellen.\n\nMorgen in de loop van de middag draait de wind naar het noordwesten en stroomt vanaf zee geleidelijk koelere lucht het land binnen. Van west naar oost komt er dan een einde aan de hitte.",
+      "detailedDescription": "Hier komt nog een uitgebreidere tekst over de extreme hitte van vandaag en morgen in het hele land. De hitte verspreidt zich langzaam van het zuiden naar het noorden en kan wel een dag of twee blijven hangen.",
+      "mapImageAccessibilityDescription": "Waarschuwing voor aanhoudende hitte, verdeeld over drie opeenvolgende tijdvakken.",
+      "parts": [
+        {
+          "id": "51702a86-b17d-5773-a8c8-4afad9a0eb4b",
+          "color": "yellow",
+          "onset": "2026-06-20T09:00:00Z",
+          "expires": "2026-06-21T20:00:00Z",
+          "area": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    3.3,
+                    51.3
+                  ],
+                  [
+                    4.5,
+                    51.3
+                  ],
+                  [
+                    4.5,
+                    52.2
+                  ],
+                  [
+                    3.3,
+                    52.2
+                  ],
+                  [
+                    3.3,
+                    51.3
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    5.1,
+                    52
+                  ],
+                  [
+                    6.4,
+                    52
+                  ],
+                  [
+                    6.4,
+                    53.1
+                  ],
+                  [
+                    5.1,
+                    53.1
+                  ],
+                  [
+                    5.1,
+                    52
+                  ]
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "De warmte kan klachten geven bij ouderen, jonge kinderen en mensen met een zwakke gezondheid. Buiten werken en sporten is zwaarder dan normaal.",
+              "instruction": "Drink voldoende water, zoek zoveel mogelijk de schaduw op en houd rekening met kwetsbare mensen in je omgeving."
+            }
+          }
+        },
+        {
+          "id": "4e4339cb-b2dd-59e9-8731-87051041d8f2",
+          "color": "orange",
+          "onset": "2026-06-20T13:00:00Z",
+          "expires": "2026-06-21T18:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  4.9,
+                  52.5856
+                ],
+                [
+                  5.002,
+                  52.4571
+                ],
+                [
+                  5.1295,
+                  52.5927
+                ],
+                [
+                  5.206,
+                  52.4285
+                ],
+                [
+                  5.3208,
+                  52.3571
+                ],
+                [
+                  5.359,
+                  52.2143
+                ],
+                [
+                  5.3335,
+                  52.0429
+                ],
+                [
+                  5.359,
+                  51.9073
+                ],
+                [
+                  5.206,
+                  51.9073
+                ],
+                [
+                  5.1805,
+                  52.0715
+                ],
+                [
+                  4.9765,
+                  52.0572
+                ],
+                [
+                  4.951,
+                  51.9073
+                ],
+                [
+                  4.798,
+                  51.9073
+                ],
+                [
+                  4.7853,
+                  52.1001
+                ],
+                [
+                  4.6195,
+                  52.1715
+                ],
+                [
+                  4.441,
+                  52.2857
+                ],
+                [
+                  4.492,
+                  52.3714
+                ],
+                [
+                  4.696,
+                  52.2857
+                ],
+                [
+                  4.798,
+                  52.3285
+                ],
+                [
+                  4.8363,
+                  52.4285
+                ],
+                [
+                  4.9,
+                  52.5856
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Door de aanhoudende hitte neemt de kans op uitdroging en oververhitting sterk toe. Doordat de nachten nauwelijks afkoelen, herstelt het lichaam onvoldoende.",
+              "instruction": "Blijf zoveel mogelijk binnen tussen 12.00 en 16.00 uur, sluit overdag ramen en zonwering en vermijd zware inspanning. Controleer of het goed gaat met ouderen en zieken in je omgeving."
+            }
+          }
+        },
+        {
+          "id": "7f2bb1d4-b5cc-5911-9956-65e6116cb75e",
+          "color": "red",
+          "onset": "2026-06-20T13:00:00Z",
+          "expires": "2026-06-21T18:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  5.3,
+                  51.4
+                ],
+                [
+                  5.7,
+                  51.4
+                ],
+                [
+                  5.7,
+                  51.7
+                ],
+                [
+                  5.3,
+                  51.7
+                ],
+                [
+                  5.3,
+                  51.4
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "In het zuidoosten van het land loopt de temperatuur op tot boven de 40 graden. De kans op oververhitting is groot, ook voor gezonde mensen, en hulpdiensten kunnen overbelast raken.",
+              "instruction": "Blijf binnen en vermijd elke inspanning buiten. Bel bij verschijnselen van oververhitting direct een arts en controleer meerdere keren per dag of het goed gaat met ouderen en zieken in je omgeving."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

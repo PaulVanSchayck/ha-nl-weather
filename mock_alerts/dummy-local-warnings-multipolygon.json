@@ -1,0 +1,82 @@
+{
+  "warnings": [
+    {
+      "id": "multipolygon-fixture",
+      "weatherType": 1369,
+      "onset": "2026-09-03T14:00:00Z",
+      "expires": "2026-09-03T22:00:00Z",
+      "headline": "MultiPolygon met losse vlakken",
+      "description": "Op 1 september trekt storm Wouter over Nederland. In het noorden worden windstoten verwacht tot 100 km/u.",
+      "parts": [
+        {
+          "id": "multipolygon-part",
+          "color": "red",
+          "onset": "2026-09-03T14:00:00Z",
+          "expires": "2026-09-03T15:00:00Z",
+          "area": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [3.9999999999999996, 51.699999999999996],
+                  [5.199999999999999, 51.699999999999996],
+                  [5.199999999999999, 52.9],
+                  [3.9999999999999996, 52.9],
+                  [3.9999999999999996, 51.699999999999996]
+                ]
+              ],
+              [
+                [
+                  [6.1, 52.5],
+                  [6.9, 52.5],
+                  [6.9, 53.3],
+                  [6.1, 53.3],
+                  [6.1, 52.5]
+                ]
+              ],
+              [
+                [
+                  [3.55, 51.15],
+                  [4.25, 51.15],
+                  [4.25, 51.85],
+                  [3.55, 51.85],
+                  [3.55, 51.15]
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Zeer zware windstoten zijn gevaarlijk voor al het verkeer, zeker voor fietsers, vrachtwagens en auto's met aanhanger of caravan. Er is grote kans op ongelukken door het afbreken van boomtakken, omwaaien van bomen en rondvliegende voorwerpen zoals dakpannen. Bel de brandweer alleen bij acuut gevaar.",
+              "instruction": "Ga alleen de weg of het water op als dat echt nodig is. Doe geen buitenactiviteiten, vooral niet in het bos. Zorg dat ramen en deuren dicht zijn en zet losse spullen vast zoals tuinmeubels en afvalcontainers."
+            }
+          }
+        },
+        {
+          "id": "polygon-part",
+          "color": "yellow",
+          "onset": "2026-09-03T14:00:00Z",
+          "expires": "2026-09-03T15:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [4.8999999999999995, 50.9],
+                [6.3, 50.9],
+                [6.3, 52.300000000000004],
+                [4.8999999999999995, 52.300000000000004],
+                [4.8999999999999995, 50.9]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Zeer zware windstoten zijn gevaarlijk voor al het verkeer, zeker voor fietsers, vrachtwagens en auto's met aanhanger of caravan. Er is grote kans op ongelukken door het afbreken van boomtakken, omwaaien van bomen en rondvliegende voorwerpen zoals dakpannen. Bel de brandweer alleen bij acuut gevaar.",
+              "instruction": "Ga alleen de weg of het water op als dat echt nodig is. Doe geen buitenactiviteiten, vooral niet in het bos. Zorg dat ramen en deuren dicht zijn en zet losse spullen vast zoals tuinmeubels en afvalcontainers."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
