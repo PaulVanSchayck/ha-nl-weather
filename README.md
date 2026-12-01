@@ -175,23 +175,23 @@ content: |
     {%- endif -%}
   {%- endmacro %}
   {% if alerts is not list %}
-    Error: Entity does not exist or has no alerts attribute
+  Error: Entity does not exist or has no alerts attribute
   {% elif alerts | count > 0 %}
     {% for alert in alerts %}
     {% set code = alert.code | lower %}
       {% set warning_title = titles.get(code) %}
       {% set title = warning_title ~ ': ' ~ alert.headline %}
       {% set level = levels.get(code) %}
-      <ha-alert alert-type="{{ level }}" title="{{ title }}">
-        <small><i>Van {{ dutch_time(alert.onset) }} tot {{ dutch_time(alert.expires) }}</i></small>
-        <br>
-        {{ alert.description | trim }}
-      </ha-alert>
+  <ha-alert alert-type="{{ level }}" title="{{ title }}">
+    <small><i>Van {{ dutch_time(alert.onset) }} tot {{ dutch_time(alert.expires) }}</i></small>
+    <br>
+    {{ alert.description | trim }}
+  </ha-alert>
     {% endfor %}
   {% else %}
-    <ha-alert alert-type="success" title="Waarschuwingen">
-      Geen waarschuwingen
-    </ha-alert>
+  <ha-alert alert-type="success" title="Waarschuwingen">
+    Geen waarschuwingen
+  </ha-alert>
   {% endif %}
 ```
 
