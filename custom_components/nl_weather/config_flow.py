@@ -47,6 +47,7 @@ from .const import (
     CONF_MAP_STYLE,
     CONF_MARK_LOCATIONS,
     CONF_MQTT_TOKEN,
+    CONF_RADAR_RENDERING,
     CONF_RADAR_STYLE,
     CONF_STATION,
     CONF_WMS_TOKEN,
@@ -54,6 +55,7 @@ from .const import (
     DEFAULT_CENTER_MODE,
     DEFAULT_MAP_PROVIDER,
     DEFAULT_OSM_MAP_STYLE,
+    DEFAULT_RADAR_RENDERING,
     DEFAULT_RADAR_STYLE,
     DEFAULT_ZOOM_LEVEL,
     DOMAIN,
@@ -61,6 +63,7 @@ from .const import (
     CenterMode,
     MapProvider,
     OSMMapStyle,
+    RadarRendering,
     StationMode,
 )
 from .KNMI.edr import ServerError as EDRServerError
@@ -126,6 +129,17 @@ OPTIONS_SCHEMA = vol.Schema(
                     SelectOptionDict(value=s.value, label=s.value) for s in OSMMapStyle
                 ],
                 translation_key="map_style",
+            ),
+        ),
+        vol.Required(
+            CONF_RADAR_RENDERING, default=DEFAULT_RADAR_RENDERING
+        ): SelectSelector(
+            SelectSelectorConfig(
+                options=[
+                    SelectOptionDict(value=r.value, label=r.value)
+                    for r in RadarRendering
+                ],
+                translation_key="radar_rendering",
             ),
         ),
         vol.Required(CONF_MARK_LOCATIONS, default=True): BooleanSelector(),

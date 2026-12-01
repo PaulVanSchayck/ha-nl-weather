@@ -239,6 +239,22 @@ class OSMMapStyle(StrEnum):
 
 DEFAULT_OSM_MAP_STYLE = OSMMapStyle.STANDARD
 
+CONF_RADAR_RENDERING: Final = "radar_rendering"
+
+
+class RadarRendering(StrEnum):
+    """How the radar is drawn on the vector (minimalist) map."""
+
+    CLASSIC = "classic"
+    SMOOTH = "smooth"
+    ISOBANDS = "isobands"
+    WEATHER_MAP = "weather_map"
+    SOFT_3D = "soft_3d"
+    CARTOON = "cartoon"
+
+
+DEFAULT_RADAR_RENDERING = RadarRendering.ISOBANDS
+
 
 class CenterMode(StrEnum):
     AUTO = "auto"
