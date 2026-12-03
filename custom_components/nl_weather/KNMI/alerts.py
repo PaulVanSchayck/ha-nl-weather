@@ -120,7 +120,7 @@ def _polygons(geometry: dict[str, Any]) -> list[list[list[tuple[float, float]]]]
 
 
 def parse_alerts(snapshot: dict[str, Any]) -> list[Alert]:
-    """Return all warning parts, most severe first. Use Alert.is_active to filter.
+    """Return all warning parts, most severe first.
 
     The snapshot is {"warnings": [...]}. Each warning has parts with their own
     color, time window and area.
@@ -129,19 +129,20 @@ def parse_alerts(snapshot: dict[str, Any]) -> list[Alert]:
     for warning in snapshot["warnings"]:
         for part in warning.get("parts", []):
             polygons = _polygons(part["area"])
-            if polygons:
-                alerts.append(
-                    Alert(
-                        part["id"],
-                        warning["weatherType"],
-                        warning.get("headline", ""),
-                        AlertLevel(part.get("color")),
-                        _parse_dt(part.get("onset", warning.get("onset"))),
-                        _parse_dt(part.get("expires", warning.get("expires"))),
-                        polygons,
-                        warning.get("description", ""),
-                        warning.get("detailedDescription", ""),
-                    )
+            if not polygons:
+                continue
+            alerts.append(
+                Alert(
+                    part["id"],
+                    warning["weatherType"],
+                    warning.get("headline", ""),
+                    AlertLevel(part.get("color")),
+                    _parse_dt(part.get("onset", warning.get("onset"))),
+                    _parse_dt(part.get("expires", warning.get("expires"))),
+                    polygons,
+                    warning.get("description", ""),
+                    warning.get("detailedDescription", ""),
                 )
+            )
     alerts.sort(key=lambda a: a.severity, reverse=True)
     return alerts

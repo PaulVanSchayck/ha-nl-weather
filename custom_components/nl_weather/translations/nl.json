@@ -25,6 +25,12 @@
           "none": "Geen"
         }
       },
+      "weather_alert_all": {
+        "name": "Alle waarschuwingen",
+        "state": {
+          "none": "Geen"
+        }
+      },
       "weather_alert_count": {
         "name": "Aantal actieve waarschuwingen"
       },
@@ -134,6 +140,9 @@
     "binary_sensor": {
       "weather_alert_active": {
         "name": "Waarschuwing actief"
+      },
+      "weather_alert_expected": {
+        "name": "Waarschuwing verwacht"
       },
       "precipitation_nowcast": {
         "name": "Neerslag verwacht"

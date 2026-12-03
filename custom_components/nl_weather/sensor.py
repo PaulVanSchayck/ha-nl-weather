@@ -411,6 +411,8 @@ async def async_setup_entry(
     config_entry: NLWeatherConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
+    async_add_entities([AllAlertsSensor(config_entry)])
+
     for subentry_id, subentry in config_entry.subentries.items():
         entities = []
         app_coordinator = config_entry.runtime_data.app_coordinators[subentry_id]
@@ -481,6 +483,37 @@ class NLAlertSensor(CoordinatorEntity[NLWeatherAlertsCoordinator], SensorEntity)
         if self.entity_description.extra_state_attributes_fn is None:
             return None
         return self.entity_description.extra_state_attributes_fn(self.alerts)
+
+
+class AllAlertsSensor(CoordinatorEntity[NLWeatherAlertsCoordinator], SensorEntity):
+    """Nationwide warnings, regardless of location."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "weather_alert_all"
+    _attr_icon = "mdi:weather-cloudy-alert"
+
+    def __init__(self, config_entry: NLWeatherConfigEntry) -> None:
+        super().__init__(config_entry.runtime_data.alerts_coordinator)
+        self._attr_unique_id = f"{config_entry.entry_id}_alert_all"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{config_entry.entry_id}_weather_alerts")},
+        )
+
+    @property
+    def alerts(self) -> list[Alert]:
+        """All alerts with active alerts first."""
+        now = utcnow()
+        return sorted(
+            self.coordinator.data or [], key=lambda alert: not alert.is_active(now)
+        )
+
+    @property
+    def native_value(self):
+        return _get_alert_description(self.alerts)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return _get_alert_attributes(self.alerts)
 
 
 class NLObservationSensor(CoordinatorEntity[NLWeatherEDRCoordinator], SensorEntity):

@@ -103,7 +103,7 @@ class WeatherAlertsImage(ImageEntity):
         self._image: bytes | None = None
         self._attr_unique_id = f"{config_entry.entry_id}_weather_alert_map"
         self._attr_device_info = DeviceInfo(
-            name="Waarschuwingenkaart",
+            name="Waarschuwingen",
             entry_type=DeviceEntryType.SERVICE,
             identifiers={(DOMAIN, f"{config_entry.entry_id}_weather_alerts")},
             manufacturer="KNMI.nl",

@@ -1,3 +1,7 @@
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
@@ -16,7 +20,30 @@ from .coordinator import (
     NLWeatherConfigEntry,
     NLWeatherNowcastCoordinator,
 )
-from .KNMI.alerts import get_alerts_for_location
+from .KNMI.alerts import Alert, get_alerts_for_location
+
+
+@dataclass(frozen=True)
+class AlertBinarySensorDescription(BinarySensorEntityDescription):
+    is_on_fn: Callable[[Alert, datetime], bool] = field(
+        default=lambda alert, now: False, repr=False
+    )
+
+
+ALERT_BINARY_SENSOR_DESCRIPTIONS: list[AlertBinarySensorDescription] = [
+    AlertBinarySensorDescription(
+        key="alert_active",
+        icon="mdi:alert-box-outline",
+        translation_key="weather_alert_active",
+        is_on_fn=lambda alert, now: alert.is_active(now),
+    ),
+    AlertBinarySensorDescription(
+        key="alert_expected",
+        icon="mdi:alert-outline",
+        translation_key="weather_alert_expected",
+        is_on_fn=lambda alert, now: alert.onset > now,
+    ),
+]
 
 
 async def async_setup_entry(
@@ -31,7 +58,12 @@ async def async_setup_entry(
         ]
         async_add_entities(
             [
-                NLWeatherAlertActiveSensor(alerts_coordinator, config_entry, subentry),
+                *[
+                    NLWeatherAlertSensor(
+                        alerts_coordinator, config_entry, subentry, desc
+                    )
+                    for desc in ALERT_BINARY_SENSOR_DESCRIPTIONS
+                ],
                 NLWeatherPrecipitationNowcastSensor(
                     nowcast_coordinator, config_entry, subentry
                 ),
@@ -40,32 +72,31 @@ async def async_setup_entry(
         )
 
 
-class NLWeatherAlertActiveSensor(
+class NLWeatherAlertSensor(
     CoordinatorEntity[NLWeatherAlertsCoordinator], BinarySensorEntity
 ):
+    entity_description: AlertBinarySensorDescription
+
     def __init__(
         self,
         coordinator: NLWeatherAlertsCoordinator,
         config_entry: NLWeatherConfigEntry,
         subentry: ConfigSubentry,
+        desc: AlertBinarySensorDescription,
     ) -> None:
         super().__init__(coordinator)
 
         self._lat = subentry.data[CONF_LATITUDE]
         self._lon = subentry.data[CONF_LONGITUDE]
 
+        self.entity_description = desc
         self._attr_unique_id = (
-            f"{config_entry.entry_id}_{subentry.subentry_id}_alert_active"
+            f"{config_entry.entry_id}_{subentry.subentry_id}_{desc.key}"
         )
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"{config_entry.entry_id}_{subentry.subentry_id}")},
         )
         self._attr_has_entity_name = True
-        self.entity_description = BinarySensorEntityDescription(
-            key="alert_active",
-            icon="mdi:alert-box-outline",
-            translation_key="weather_alert_active",
-        )
 
     @property
     def is_on(self):
@@ -73,7 +104,7 @@ class NLWeatherAlertActiveSensor(
         # expire up to one polling interval late.
         now = utcnow()
         return any(
-            alert.is_active(now)
+            self.entity_description.is_on_fn(alert, now)
             for alert in get_alerts_for_location(
                 self.coordinator.data, self._lat, self._lon
             )
