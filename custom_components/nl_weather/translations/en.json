@@ -25,6 +25,12 @@
           "none": "None"
         }
       },
+      "weather_alert_all": {
+        "name": "All warnings",
+        "state": {
+          "none": "None"
+        }
+      },
       "weather_alert_count": {
         "name": "Active warning count"
       },
@@ -134,6 +140,9 @@
     "binary_sensor": {
       "weather_alert_active": {
         "name": "Warning active"
+      },
+      "weather_alert_expected": {
+        "name": "Warning expected"
       },
       "precipitation_nowcast": {
         "name": "Precipitation forecasted"

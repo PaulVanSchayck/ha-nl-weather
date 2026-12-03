@@ -109,10 +109,12 @@ The separate observations and forecast entities remain available and can be enab
 ![Screenshot of precipitation nowcast](images/sensors.png "Precipitation Nowcast")
 
 - Weather warnings
-  - Weather warning text (with attribute, see below)
+  - Weather warning text (with attributes, see below)
   - Active-warning count
   - Active-warning level
   - Active warning binary sensor
+  - Warning expected binary sensor (a warning at your location has been announced, but is not active yet)
+  - All warnings sensor (not only at your location)
 - Forecast temperature sensors for today's and tomorrow's highs and lows
 - Precipitation forecast binary sensor 
   - Nowcast graph data stored as a sensor attribute `forecast` (in mm/h)
@@ -136,7 +138,7 @@ The separate observations and forecast entities remain available and can be enab
   - Solar radiation 
 - Observation time, station distance, and station name as diagnostic sensors
 
-Available observation sensors depend on the selected weather station. Airport stations usually provide the most complete set of measurements. More information about observations can be found in [KNMI documentation](https://english.knmidata.nl/open-data/10-minute-in-situ-meteorological-observations).
+Available observation sensors depend on the selected weather station. Airport stations usually provide the most complete set of measurements. More information about observations can be found in [KNMI documentation](https://dataplatform.knmi.nl/dataset/docs/10-minute-in-situ-meteorological-observations-1-0).
 
 ### Weather warnings
 
@@ -146,9 +148,12 @@ All active and upcoming weather warnings are plotted on an image entity `image.w
 
 The weather warning sensor exposes the first warning at your location as its state. Active warnings come first, then all non-active warnings. All warnings are available in the `alerts` attribute as dictionaries with `code`, `condition`, `description`, `details`, `headline`, `onset` and `expires`. The `condition` value is a Home Assistant weather condition. 
 
-There are separate active-warning count and active-warning level sensors and an active-warning binary sensor.
+There are separate active-warning count and active-warning level sensors, an active-warning binary sensor and a warning-expected binary sensor.
 
-This markdown card renders every listed warning as a separate block:
+The "All warnings" sensor on the "Waarschuwingenkaart" device has the same state and attributes, but contains all warnings in the Netherlands, also those that are not at your location.
+
+This markdown card renders every warning as a separate block. You can use the entity `sensor.waarschuwingen_all_warnings` to have all warnings in the Netherlands, or `sensor.weer_home_warnings` to 
+only list local warnings.
 
 ![Screenshot of weather warnings rendered in a markdown card](images/weather-alerts-markdown.png "Weather warnings in a markdown card")
 
@@ -156,7 +161,7 @@ This markdown card renders every listed warning as a separate block:
 ```yaml
 type: markdown
 content: |
-  {% set alerts = state_attr('sensor.weer_home_warnings', 'alerts') %}
+  {% set alerts = state_attr('sensor.waarschuwingen_all_warnings', 'alerts') %}
   {% set titles = {'red': 'Code rood', 'orange': 'Code oranje', 'yellow': 'Code geel'} %}
   {% set levels = {'red': 'error', 'orange': 'warning', 'yellow': 'info'} %}
   {% macro dutch_time(value) -%}
