@@ -1,0 +1,101 @@
+{
+  "warnings": [
+    {
+      "id": "d45b3bfd-ada2-4e2f-bb29-8496decbbc79",
+      "weatherType": 1369,
+      "onset": "2026-09-03T14:00:00Z",
+      "expires": "2026-09-03T22:00:00Z",
+      "headline": "Code oranje: zware storm",
+      "description": "Op 1 september trekt storm Wouter over Nederland. In het noorden worden windstoten verwacht tot 100 km/u.",
+      "parts": [
+        {
+          "id": "74554601-6f7d-4bfa-b986-32fb1dc402d3",
+          "color": "orange",
+          "onset": "2026-09-03T14:00:00Z",
+          "expires": "2026-09-03T15:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [5.7394837, 53.3395859],
+                [5.4511446, 53.197935],
+                [5.403088, 52.9876776],
+                [5.3824924, 52.8718049],
+                [5.825299, 52.8282727],
+                [5.7394837, 53.3395859]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Zeer zware windstoten zijn gevaarlijk voor al het verkeer, zeker voor fietsers, vrachtwagens en auto's met aanhanger of caravan. Er is grote kans op ongelukken door het afbreken van boomtakken, omwaaien van bomen en rondvliegende voorwerpen zoals dakpannen. Bel de brandweer alleen bij acuut gevaar.",
+              "instruction": "Ga alleen de weg of het water op als dat echt nodig is. Doe geen buitenactiviteiten, vooral niet in het bos. Zorg dat ramen en deuren dicht zijn en zet losse spullen vast zoals tuinmeubels en afvalcontainers."
+            }
+          }
+        },
+        {
+          "id": "ac1a044e-b548-4fcd-9fbc-d5d83c1ec684",
+          "color": "yellow",
+          "onset": "2026-09-03T16:00:00Z",
+          "expires": "2026-09-03T18:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [4.8092467, 53.2041035],
+                [4.5964249, 52.9111536],
+                [4.5929923, 52.5494666],
+                [6.0861772, 52.6599535],
+                [6.8825425, 53.4664664],
+                [6.5083882, 53.5990802],
+                [5.149075, 53.4255785],
+                [4.8092467, 53.2041035]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Er is kans op ongelukken door het afbreken van boomtakken en rondvliegende voorwerpen zoals dakpannen of tuinmeubels. Bel de brandweer alleen bij acuut gevaar.",
+              "instruction": "Blijf uit de buurt van open water en bruggen. Hier waait het extra hard. Doe geen buitenactiviteiten, vooral niet in het bos. Ga niet de weg op met een auto met aanhanger of caravan of met een vrachtwagen. Zet je auto op een veilige plek: zoveel mogelijk uit de wind en uit de buurt van bomen en schuttingen."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "1a3869c2-a80b-4cd3-aee6-2ec685cd66e7",
+      "weatherType": 1371,
+      "onset": "2026-09-04T14:00:00Z",
+      "expires": "2026-09-05T22:00:00Z",
+      "headline": "Code geel: regen",
+      "description": "Op 4 en 5 september wordt ernstige regen verwacht rondom Den Haag",
+      "parts": [
+        {
+          "id": "3db59f70-ad63-40ce-979b-f0c50c5a6797",
+          "color": "yellow",
+          "onset": "2026-09-04T14:00:00Z",
+          "expires": "2026-09-05T22:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [4.2078817, 52.0687354],
+                [4.3191236, 52.0176827],
+                [4.519359, 52.1023878],
+                [4.4363555, 52.1885062],
+                [4.3507848, 52.179587],
+                [4.2078817, 52.0687354]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Kans op slippen met de auto en slecht zicht door opspattend water. Houd rekening met een langere reistijd en vertragingen op de weg en in het openbaar vervoer. Bekijk voor vertrek de actuele situatie op rwsverkeersinfo.nl of in een reisplanner. Er is kans op overlast en schade rond en in het huis, zoals ondergelopen kelders en tuinen. Bel de brandweer alleen bij acuut gevaar.",
+              "instruction": "Rijd langzamer, houd grotere afstand tot andere weggebruikers."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

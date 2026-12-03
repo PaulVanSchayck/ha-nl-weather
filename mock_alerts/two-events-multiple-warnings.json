@@ -1,0 +1,198 @@
+{
+  "warnings": [
+    {
+      "id": "7a86be7e-161b-513c-9b96-00c3ee26c89d",
+      "weatherType": 1369,
+      "onset": "2026-07-01T03:00:00Z",
+      "expires": "2026-07-01T14:00:00Z",
+      "headline": "Waarschuwing voor zware windstoten",
+      "description": "Een actieve storing veroorzaakt zware windstoten, vooral in het westen en midden van het land.",
+      "detailedDescription": "Hier komt nog een uitgebreidere tekst over de zware windstoten door de actieve storing. In het westen en midden van het land zijn windstoten van 90 tot 100 km/u mogelijk. In de loop van de nacht neemt de wind geleidelijk af.",
+      "mapImageAccessibilityDescription": "Twee gelijktijdige waarschuwingen, elk met eigen gebieden en niveaus.",
+      "parts": [
+        {
+          "id": "c1949a43-48d8-5a5d-9644-9189be0f9e0c",
+          "color": "yellow",
+          "onset": "2026-07-01T03:00:00Z",
+          "expires": "2026-07-01T14:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  3.2,
+                  51.2
+                ],
+                [
+                  6,
+                  51.2
+                ],
+                [
+                  6,
+                  53.4
+                ],
+                [
+                  3.2,
+                  53.4
+                ],
+                [
+                  3.2,
+                  51.2
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Lokale overlast is mogelijk door zware windstoten.",
+              "instruction": "Wees alert buiten en houd rekening met verkeershinder."
+            }
+          }
+        },
+        {
+          "id": "52f6156c-b0a7-571c-ae82-f572d2e43e58",
+          "color": "orange",
+          "onset": "2026-07-01T03:00:00Z",
+          "expires": "2026-07-01T14:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  4,
+                  51.6
+                ],
+                [
+                  5.4,
+                  51.6
+                ],
+                [
+                  5.4,
+                  52.8
+                ],
+                [
+                  4,
+                  52.8
+                ],
+                [
+                  4,
+                  51.6
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Schade en ernstige hinder zijn mogelijk door zeer zware windstoten.",
+              "instruction": "Stel niet-noodzakelijke verplaatsingen uit en mijd open gebieden."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "73b7aaeb-c9d3-5a51-adaf-42311693869f",
+      "weatherType": 1368,
+      "onset": "2026-07-03T10:00:00Z",
+      "expires": "2026-07-03T23:00:00Z",
+      "headline": "Vroege waarschuwing voor onweersbuien",
+      "description": "Later deze week kunnen zware onweersbuien ontstaan met plaatselijk veel neerslag en windstoten.",
+      "detailedDescription": null,
+      "mapImageAccessibilityDescription": "Twee gelijktijdige waarschuwingen, elk met eigen gebieden en niveaus.",
+      "parts": [
+        {
+          "id": "a4112724-0d45-52de-b97d-0bfa00d4e8fb",
+          "color": "yellow",
+          "onset": "2026-07-03T10:00:00Z",
+          "expires": "2026-07-03T23:00:00Z",
+          "area": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [
+                    3.4,
+                    51.4
+                  ],
+                  [
+                    4.5,
+                    51.4
+                  ],
+                  [
+                    4.5,
+                    52.3
+                  ],
+                  [
+                    3.4,
+                    52.3
+                  ],
+                  [
+                    3.4,
+                    51.4
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    5.1,
+                    52
+                  ],
+                  [
+                    6.4,
+                    52
+                  ],
+                  [
+                    6.4,
+                    53
+                  ],
+                  [
+                    5.1,
+                    53
+                  ],
+                  [
+                    5.1,
+                    52
+                  ]
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "id": "56695bcd-e0bb-5483-a173-f082ab081f74",
+          "color": "orange",
+          "onset": "2026-07-03T14:00:00Z",
+          "expires": "2026-07-03T20:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  4.3,
+                  51.8
+                ],
+                [
+                  5.4,
+                  51.8
+                ],
+                [
+                  5.4,
+                  52.7
+                ],
+                [
+                  4.3,
+                  52.7
+                ],
+                [
+                  4.3,
+                  51.8
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

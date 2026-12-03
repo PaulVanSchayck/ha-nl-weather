@@ -85,7 +85,7 @@ A form is shown where you can enter your API keys for:
 To start receiving weather observations and forecasts, add a location: 
 **Settings → Devices & services → NL Weather → Add location**
 
-Enter (or modify) the GPS coordinates of your location. Weather warnings are shown when the coordinates of your location lie inside the area of an active KNMI warning.
+Enter (or modify) the GPS coordinates of your location. Weather warnings are shown when the coordinates of your location lie inside a KNMI warning area.
 
 ## Usage
 
@@ -108,7 +108,11 @@ The separate observations and forecast entities remain available and can be enab
 
 ![Screenshot of precipitation nowcast](images/sensors.png "Precipitation Nowcast")
 
-- Weather warning text and warning level
+- Weather warnings
+  - Weather warning text (with attribute, see below)
+  - Active-warning count
+  - Active-warning level
+  - Active warning binary sensor
 - Forecast temperature sensors for today's and tomorrow's highs and lows
 - Precipitation forecast binary sensor 
   - Nowcast graph data stored as a sensor attribute `forecast` (in mm/h)
@@ -140,9 +144,11 @@ All active and upcoming weather warnings are plotted on an image entity `image.w
 
 ![Screenshot of weather warnings picture entity](images/warnings.png "Warnings picture entity")
 
-The weather warning sensor exposes the first active warning as its state. All active warnings at your location (most severe first) are also available in the `alerts` attribute as dictionaries with `code`, `condition`, `description`, `details`, `headline`, `onset` and `expires`. The `condition` value is a Home Assistant weather condition.
+The weather warning sensor exposes the first warning at your location as its state. Active warnings come first, then all non-active warnings. All warnings are available in the `alerts` attribute as dictionaries with `code`, `condition`, `description`, `details`, `headline`, `onset` and `expires`. The `condition` value is a Home Assistant weather condition. 
 
-This markdown card renders every active or upcoming warning as a separate block: 
+There are separate active-warning count and active-warning level sensors and an active-warning binary sensor.
+
+This markdown card renders every listed warning as a separate block:
 
 ![Screenshot of weather warnings rendered in a markdown card](images/weather-alerts-markdown.png "Weather warnings in a markdown card")
 
@@ -169,23 +175,23 @@ content: |
     {%- endif -%}
   {%- endmacro %}
   {% if alerts is not list %}
-    Error: Entity does not exist or has no alerts attribute
+  Error: Entity does not exist or has no alerts attribute
   {% elif alerts | count > 0 %}
     {% for alert in alerts %}
     {% set code = alert.code | lower %}
       {% set warning_title = titles.get(code) %}
       {% set title = warning_title ~ ': ' ~ alert.headline %}
       {% set level = levels.get(code) %}
-      <ha-alert alert-type="{{ level }}" title="{{ title }}">
-        <small><i>Van {{ dutch_time(alert.onset) }} tot {{ dutch_time(alert.expires) }}</i></small>
-        <br>
-        {{ alert.description | trim }}
-      </ha-alert>
+  <ha-alert alert-type="{{ level }}" title="{{ title }}">
+    <small><i>Van {{ dutch_time(alert.onset) }} tot {{ dutch_time(alert.expires) }}</i></small>
+    <br>
+    {{ alert.description | trim }}
+  </ha-alert>
     {% endfor %}
   {% else %}
-    <ha-alert alert-type="success" title="Waarschuwingen">
-      Geen waarschuwingen actief
-    </ha-alert>
+  <ha-alert alert-type="success" title="Waarschuwingen">
+    Geen waarschuwingen
+  </ha-alert>
   {% endif %}
 ```
 

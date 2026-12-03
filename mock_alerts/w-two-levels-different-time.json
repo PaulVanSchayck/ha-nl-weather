@@ -1,0 +1,94 @@
+{
+  "warnings": [
+    {
+      "id": "0af1de44-d613-57b5-b1fd-0509af139ed5",
+      "weatherType": 1369,
+      "onset": "2026-07-05T12:00:00Z",
+      "expires": "2026-07-05T22:00:00Z",
+      "headline": "Waarschuwing voor zware windstoten in het noorden",
+      "description": "Vanaf het begin van de middag staat er een harde westenwind met zware windstoten. In de late middag en vroege avond trekt de kern van de storing over Groningen en Friesland en zijn daar tijdelijk zeer zware windstoten mogelijk. Aan het eind van de avond neemt de wind af.",
+      "detailedDescription": "Hier komt nog een uitgebreidere tekst over de zware windstoten in het noorden. In Groningen en Friesland zijn in de late middag windstoten tot 110 km/u mogelijk. Aan het eind van de avond neemt de wind af.",
+      "mapImageAccessibilityDescription": "Waarschuwing met twee niveaus die elkaar in de tijd opvolgen.",
+      "parts": [
+        {
+          "id": "0eaf0b2a-f67e-5ff4-9e90-8ea3273407fd",
+          "color": "yellow",
+          "onset": "2026-07-05T12:00:00Z",
+          "expires": "2026-07-05T22:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  5,
+                  52.8
+                ],
+                [
+                  7.1,
+                  52.8
+                ],
+                [
+                  7.1,
+                  53.6
+                ],
+                [
+                  5,
+                  53.6
+                ],
+                [
+                  5,
+                  52.8
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Er kan hinder ontstaan voor het verkeer en voor de veerdiensten naar de Waddeneilanden.",
+              "instruction": "Houd rekening met uitgevallen afvaarten en zet losse voorwerpen buiten vast."
+            }
+          }
+        },
+        {
+          "id": "f0caf94f-1313-5435-918f-7580b2624921",
+          "color": "orange",
+          "onset": "2026-07-05T15:00:00Z",
+          "expires": "2026-07-05T20:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  5.6,
+                  53
+                ],
+                [
+                  6.7,
+                  53
+                ],
+                [
+                  6.7,
+                  53.45
+                ],
+                [
+                  5.6,
+                  53.45
+                ],
+                [
+                  5.6,
+                  53
+                ]
+              ]
+            ]
+          },
+          "guidance": {
+            "nl": {
+              "impact": "Schade aan bomen en gebouwen is mogelijk door zeer zware windstoten.",
+              "instruction": "Stel niet-noodzakelijke verplaatsingen uit en blijf uit de buurt van bomen."
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

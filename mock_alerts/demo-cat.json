@@ -1,0 +1,113 @@
+{
+  "warnings": [
+    {
+      "id": "32d4d567-7999-5667-99e8-22e361ca57a3",
+      "weatherType": 1370,
+      "onset": "2026-07-01T00:00:00Z",
+      "expires": "2026-07-01T18:00:00Z",
+      "headline": "Demo: waarschuwingsgebied met complexe vorm",
+      "description": "Testvorm om te controleren of een gebied met veel punten correct wordt getekend.",
+      "detailedDescription": "Hier komt nog een uitgebreidere tekst over de dichte mist in dit gebied. Het zicht kan plaatselijk minder dan 200 meter zijn. De mist trekt in de loop van de ochtend langzaam op.",
+      "mapImageAccessibilityDescription": "Demonstratiewaarschuwing met meerdere gebieden, bedoeld om de kaartweergave te tonen.",
+      "parts": [
+        {
+          "id": "f5aa234f-072a-5511-94d2-492ea15619b8",
+          "color": "red",
+          "onset": "2026-07-01T00:00:00Z",
+          "expires": "2026-07-01T18:00:00Z",
+          "area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  5.135,
+                  52.3416
+                ],
+                [
+                  5.195,
+                  52.266
+                ],
+                [
+                  5.27,
+                  52.3458
+                ],
+                [
+                  5.315,
+                  52.2492
+                ],
+                [
+                  5.3825,
+                  52.2072
+                ],
+                [
+                  5.405,
+                  52.1232
+                ],
+                [
+                  5.39,
+                  52.0224
+                ],
+                [
+                  5.405,
+                  51.9426
+                ],
+                [
+                  5.315,
+                  51.9426
+                ],
+                [
+                  5.3,
+                  52.0392
+                ],
+                [
+                  5.18,
+                  52.0308
+                ],
+                [
+                  5.165,
+                  51.9426
+                ],
+                [
+                  5.075,
+                  51.9426
+                ],
+                [
+                  5.0675,
+                  52.056
+                ],
+                [
+                  4.97,
+                  52.098
+                ],
+                [
+                  4.865,
+                  52.1652
+                ],
+                [
+                  4.895,
+                  52.2156
+                ],
+                [
+                  5.015,
+                  52.1652
+                ],
+                [
+                  5.075,
+                  52.1904
+                ],
+                [
+                  5.0975,
+                  52.2492
+                ],
+                [
+                  5.135,
+                  52.3416
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

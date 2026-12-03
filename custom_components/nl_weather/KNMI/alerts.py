@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
 from typing import Any
@@ -71,15 +72,41 @@ def _point_in_ring(px: float, py: float, ring: list[tuple[float, float]]) -> boo
     return inside
 
 
-def get_active_alerts(
-    alerts: list[Alert] | None, lat: float, lon: float, now: datetime
+def get_alerts_for_location(
+    alerts: list[Alert] | None, lat: float, lon: float
 ) -> list[Alert]:
-    """Alerts active now that cover the location, keeping the input order."""
-    return [a for a in alerts or [] if a.is_active(now) and a.contains(lat, lon)]
+    """Alerts covering the location, keeping the input order."""
+    return [a for a in alerts or [] if a.contains(lat, lon)]
 
 
 def _parse_dt(value: str) -> datetime:
     return datetime.fromisoformat(value)
+
+
+def mock_time_delta(snapshot: dict[str, Any], now: datetime) -> timedelta:
+    """Delta that moves the earliest onset in the snapshot to `now`."""
+    onsets = [
+        _parse_dt(item["onset"])
+        for warning in snapshot["warnings"]
+        for item in (warning, *warning.get("parts", []))
+        if "onset" in item
+    ]
+    return now - min(onsets) if onsets else timedelta(0)
+
+
+def shift_snapshot_times(snapshot: dict[str, Any], delta: timedelta) -> dict[str, Any]:
+    """Return a copy of the snapshot with all onset/expires moved by delta."""
+    shifted = copy.deepcopy(snapshot)
+    for warning in shifted["warnings"]:
+        for item in (warning, *warning.get("parts", [])):
+            for key in ("onset", "expires"):
+                if key in item:
+                    item[key] = (
+                        (_parse_dt(item[key]) + delta)
+                        .astimezone(UTC)
+                        .strftime("%Y-%m-%dT%H:%M:%SZ")
+                    )
+    return shifted
 
 
 def _polygons(geometry: dict[str, Any]) -> list[list[list[tuple[float, float]]]]:

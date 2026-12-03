@@ -16,7 +16,7 @@ from .coordinator import (
     NLWeatherConfigEntry,
     NLWeatherNowcastCoordinator,
 )
-from .KNMI.alerts import get_active_alerts
+from .KNMI.alerts import get_alerts_for_location
 
 
 async def async_setup_entry(
@@ -71,8 +71,12 @@ class NLWeatherAlertActiveSensor(
     def is_on(self):
         # Only re-evaluated on coordinator updates, so an alert can start or
         # expire up to one polling interval late.
-        return bool(
-            get_active_alerts(self.coordinator.data, self._lat, self._lon, utcnow())
+        now = utcnow()
+        return any(
+            alert.is_active(now)
+            for alert in get_alerts_for_location(
+                self.coordinator.data, self._lat, self._lon
+            )
         )
 
 
