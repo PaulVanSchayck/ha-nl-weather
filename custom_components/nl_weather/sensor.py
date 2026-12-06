@@ -78,11 +78,11 @@ class ForecastSensorDescription(SensorEntityDescription):
     value_fn: Callable[[dict[str, Any]], Any] | None = field(default=None, repr=False)
 
 
-def _get_alert_description(alerts: list[Alert]) -> str | None:
+def _get_alert_headline(alerts: list[Alert]) -> str | None:
     if not alerts:
         return "none"
     alert = alerts[0]
-    return alert.description or alert.headline or alert.level.value
+    return alert.headline or alert.level.value
 
 
 def _get_alert_count(alerts: list[Alert]) -> int:
@@ -162,7 +162,7 @@ ALERT_SENSOR_DESCRIPTIONS: list[AlertSensorDescription] = [
         key="alert",
         translation_key="weather_alert",
         icon="mdi:weather-cloudy-alert",
-        value_fn=_get_alert_description,
+        value_fn=_get_alert_headline,
         extra_state_attributes_fn=_get_alert_attributes,
         include_inactive_alerts=True,
     ),
@@ -509,7 +509,7 @@ class AllAlertsSensor(CoordinatorEntity[NLWeatherAlertsCoordinator], SensorEntit
 
     @property
     def native_value(self):
-        return _get_alert_description(self.alerts)
+        return _get_alert_headline(self.alerts)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
