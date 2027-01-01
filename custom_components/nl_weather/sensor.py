@@ -33,6 +33,7 @@ from homeassistant.util import utcnow
 
 from . import DOMAIN
 from .const import (
+    ATTR_CONDITION_EXCEPTIONAL,
     ATTR_WEATHER_CLOUD_CEILING,
     ATTR_WEATHER_CLOUD_COVERAGE,
     ATTR_WEATHER_DEW_POINT,
@@ -95,7 +96,9 @@ def _get_alert_attributes(alerts: list[Alert]) -> dict[str, Any]:
         "alerts": [
             {
                 "code": alert.level.value,
-                "condition": CONDITION_FORECAST_MAP[alert.weather_type],
+                "condition": CONDITION_FORECAST_MAP.get(
+                    alert.weather_type, ATTR_CONDITION_EXCEPTIONAL
+                ),
                 "description": alert.description,
                 "details": alert.details,
                 "headline": alert.headline,

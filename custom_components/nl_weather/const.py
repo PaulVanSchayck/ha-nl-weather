@@ -122,7 +122,7 @@ APP_ALERTS_API_SCAN_INTERVAL = timedelta(minutes=5)
 
 # Based on https://gitlab.com/KNMI-OSS/KNMI-App/knmi-app-api/-/blob/main/app/helpers/weather.ts
 # And https://gitlab.com/KNMI-OSS/KNMI-App/knmi-app-android/-/blob/main/app/src/main/java/nl/knmi/weer/util/WeatherTypeExtension.kt
-# 1364-1371 are warning conditions
+# 1362-1371 are warning conditions
 CONDITION_FORECAST_CLASSES = {
     ATTR_CONDITION_PARTLYCLOUDY: [1380, 1381, 1375, 1387, 1388],
     ATTR_CONDITION_CLOUDY: [1386, 1374],
@@ -157,13 +157,14 @@ CONDITION_FORECAST_CLASSES = {
         1411,
         1412,
         1367,
+        1362,
     ],
     ATTR_CONDITION_SNOWY_RAINY: [1413, 1414, 1415, 1419, 1364],
     ATTR_CONDITION_SUNNY: [1372, 1365],
     ATTR_CONDITION_CLEAR_NIGHT: [1373, 1376],
     ATTR_CONDITION_WINDY: [1423, 1424, 1425],
     ATTR_CONDITION_WINDY_VARIANT: [1369],
-    ATTR_CONDITION_EXCEPTIONAL: [],
+    ATTR_CONDITION_EXCEPTIONAL: [1363],
 }
 CONDITION_FORECAST_MAP = {
     cond_code: cond_ha
