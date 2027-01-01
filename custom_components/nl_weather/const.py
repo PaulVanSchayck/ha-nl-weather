@@ -21,15 +21,6 @@ from homeassistant.components.weather import (
     ATTR_CONDITION_SUNNY,
     ATTR_CONDITION_WINDY,
     ATTR_CONDITION_WINDY_VARIANT,
-    ATTR_WEATHER_CLOUD_COVERAGE,
-    ATTR_WEATHER_DEW_POINT,
-    ATTR_WEATHER_HUMIDITY,
-    ATTR_WEATHER_PRESSURE,
-    ATTR_WEATHER_TEMPERATURE,
-    ATTR_WEATHER_VISIBILITY,
-    ATTR_WEATHER_WIND_BEARING,
-    ATTR_WEATHER_WIND_GUST_SPEED,
-    ATTR_WEATHER_WIND_SPEED,
 )
 
 DOMAIN = "nl_weather"
@@ -93,6 +84,18 @@ CONDITION_MAP = {
 
 ATTR_WEATHER_CONDITION = "condition"
 ATTR_WEATHER_SOLAR_RADIATION = "radiation"
+# Core weather state attribute keys. HA 2027.1 deprecates importing the ATTR_WEATHER_*
+# constants (removal in 2028.2) and the WeatherEntityStateAttribute enum does not exist
+# on older releases, so the plain keys are defined here.
+ATTR_WEATHER_CLOUD_COVERAGE = "cloud_coverage"
+ATTR_WEATHER_DEW_POINT = "dew_point"
+ATTR_WEATHER_HUMIDITY = "humidity"
+ATTR_WEATHER_PRESSURE = "pressure"
+ATTR_WEATHER_TEMPERATURE = "temperature"
+ATTR_WEATHER_VISIBILITY = "visibility"
+ATTR_WEATHER_WIND_BEARING = "wind_bearing"
+ATTR_WEATHER_WIND_GUST_SPEED = "wind_gust_speed"
+ATTR_WEATHER_WIND_SPEED = "wind_speed"
 ATTR_WEATHER_SUNSHINE = "sunshine"
 ATTR_WEATHER_TEMPERATURE_GRASS = "temperature_grass"
 ATTR_WEATHER_CLOUD_CEILING = "cloud_ceiling"
