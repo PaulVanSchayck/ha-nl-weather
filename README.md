@@ -218,7 +218,7 @@ The data for the graph is available in two ways:
 1. As service call `get_minute_forecast` to the `weather.weer_{location}_forecast` entity.
     - This has been pruned to only include data from now onwards up to two hours into the future
     - At a minute interval
-2. As `forecast` attribute to the `sensor.weer_{location}_precipitation_forecasted` sensor.
+2. As `forecast` attribute to the `binary_sensor.weer_{location}_precipitation_forecasted` sensor.
     - Use the HA Developer Tools to inspect the sensor
     - This contains also data from the past
     - At a 5 minute interval, as the API provides.
@@ -307,7 +307,7 @@ To make something like this:
 
 ### Creating a precipitation forecasted sensor with custom thresholds
 
-The default `sensor.weer_{location}_precipitation_forecasted` will trigger at any precipitation (e.g 0.1 mm/h) up to two hours in the future. 
+The default `binary_sensor.weer_{location}_precipitation_forecasted` will trigger at any precipitation (e.g 0.1 mm/h) up to two hours in the future. 
 If you like a higher precipitation threshold or a shorter time horizon, you can add this templated binary sensor in your `configuration.yaml`:
 
 ```yaml
