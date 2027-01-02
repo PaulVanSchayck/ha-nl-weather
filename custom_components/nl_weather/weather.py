@@ -241,6 +241,7 @@ class NLWeatherForecastDataMixin:
                 "native_wind_gust_speed": forecast["wind"]["gusts"],
                 "wind_bearing": forecast["wind"]["degree"],
                 "uv_index": forecast["uv_index"],
+                "sunshine_hours": forecast["sunshine_hours"],
                 "heat_force_index": forecast["heatIndex"],
             },
         )

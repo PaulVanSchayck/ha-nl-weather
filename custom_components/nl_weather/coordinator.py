@@ -101,6 +101,9 @@ class NLWeatherUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 daily_forecast["uv_index"] = (
                     day_detail["uvIndex"]["value"] if "uvIndex" in day_detail else None
                 )
+                daily_forecast["sunshine_hours"] = day_detail.get("sunshine", {}).get(
+                    "hours"
+                )
                 daily_forecast["wind"] = day_detail["wind"]
                 daily_forecast["heatIndex"] = day_detail.get("heatIndex", None)
         except AppException as err:

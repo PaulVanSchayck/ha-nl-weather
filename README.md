@@ -97,6 +97,7 @@ The integration creates the following entities for each configured location:
   - Uses observations for current values when available
   - Falls back to forecast when observations are missing
   - Supports `get_minute_forecast` for precipitation nowcast
+  - Daily forecast includes the expected hours of sunshine as `sunshine_hours`
 - `weather.weer_{location}_observations` for current weather observations
 - `weather.weer_{location}_forecast` for the weather forecast
   - Also supports the service call `get_minute_forecast` to get the precipitation nowcast.
